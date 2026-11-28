@@ -385,6 +385,21 @@ impl FrameSound {
         (first, end - first)
     }
 
+    /// Sets its in and out points from an Animate file's (ADR 0140): samples at 44.1 kHz
+    /// whatever the sound's own rate (`out`: `None` for the sound's end), for a sound `total`
+    /// frames long at `rate`. `false`, leaving it as it was, when the points aren't times or
+    /// leave nothing to play.
+    pub fn set_points_44k(&mut self, a: f64, b: Option<f64>, rate: u32, total: u64) -> bool {
+        let frames = |at: f64| (at.is_finite() && at >= 0.0).then(|| (at / 44_100.0 * f64::from(rate)).round() as u64);
+        let (Some(first), Some(end)) = (frames(a), b.map_or(Some(None), |b| frames(b).map(Some))) else { return false };
+        let trimmed = FrameSound { in_frames: first, out_frames: end.filter(|e| *e < total), ..self.clone() };
+        let fits = trimmed.window(total).1 > 0;
+        if fits {
+            *self = trimmed;
+        }
+        fits
+    }
+
     /// Whether it plays the whole of a sound `total` frames long.
     pub fn is_whole(&self, total: u64) -> bool {
         self.window(total) == (0, total) && self.offset(total) == 0

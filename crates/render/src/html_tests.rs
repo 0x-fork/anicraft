@@ -608,6 +608,16 @@ fn bitmaps_and_sounds_are_embedded_once() {
     assert_eq!(js.eval("P.start().sounds"), json!([[0, "event", 1, false, 1, 1, null]]));
     let silent = movie(&doc, &HtmlOptions { sound: false, ..Default::default() });
     assert_eq!((silent.stats.sounds, silent.json["timelines"][0].get("snd")), (0, None));
+    // In and out points (ADR 0140) go to the page as the part to play, in seconds, to the
+    // sample: [in, out, offset into the first play], after the volume and the envelope.
+    {
+        let k = Arc::make_mut(&mut doc.timeline_mut(0).layers[0]).keyframe_mut(0).unwrap();
+        k.sound = Some(anicraft_doc::FrameSound { in_frames: 20, out_frames: Some(60), offset_frames: 10, repeat: 2, ..anicraft_doc::FrameSound::new(anicraft_doc::SoundId(60)) });
+    }
+    let m = movie(&doc, &HtmlOptions::default());
+    assert_eq!(m.json["timelines"][0]["snd"]["0"], json!([[0, "event", 2, false, 1, 1, null, [0.0025, 0.0075, 0.00125]]]));
+    let mut js = Js::new(&m);
+    assert_eq!(js.eval("P.start().sounds"), json!([[0, "event", 2, false, 1, 1, null, [0.0025, 0.0075, 0.00125]]]));
     // A bitmap without Allow Smoothing says so; the page draws it with hard pixel edges, and
     // an SVG frame marks its image pixelated (ADR 0050).
     if let Some(b) = doc.bitmaps.first_mut() {

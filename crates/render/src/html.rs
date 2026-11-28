@@ -944,8 +944,10 @@ impl<'a> Bake<'a> {
                         SoundSync::Stop => "stop",
                         SoundSync::Stream => "stream",
                     };
-                    // [sound, sync, repeat, loop, span, gain?, envelope?]: the layer's volume,
-                    // and the effect's points ([seconds, left, right]) over the time it is heard.
+                    // [sound, sync, repeat, loop, span, gain?, envelope?, part?]: the layer's
+                    // volume, the effect's points ([seconds, left, right]) over the time it is
+                    // heard, and the part of the sound it plays when that isn't all of it
+                    // ([in, out, offset into the first play], seconds; ADR 0140).
                     let mut entry = vec![json!(i), json!(sync), json!(fs.repeat.max(1)), json!(fs.looping), json!(k.duration.max(1))];
                     let env: Vec<Value> = match self.doc.sound(fs.sound) {
                         Some(s) if !fs.effect.is_none() => {
@@ -954,13 +956,20 @@ impl<'a> Bake<'a> {
                         }
                         _ => Vec::new(),
                     };
+                    let part = self.doc.sound(fs.sound).filter(|s| !fs.is_whole(s.frames)).map(|s| {
+                        let rate = f64::from(s.rate.max(1));
+                        let (first, len) = fs.window(s.frames);
+                        // To the sample: a rounded time could play one frame past the out point.
+                        json!([first as f64 / rate, (first + len) as f64 / rate, fs.offset(s.frames) as f64 / rate])
+                    });
                     let gain = tl.layers.get(index).map_or(1.0, |l| l.sound_gain());
-                    if gain != 1.0 || !env.is_empty() {
+                    if gain != 1.0 || !env.is_empty() || part.is_some() {
                         entry.push(num(gain, 10_000.0));
                     }
-                    if !env.is_empty() {
-                        entry.push(Value::Array(env));
+                    if !env.is_empty() || part.is_some() {
+                        entry.push(if env.is_empty() { Value::Null } else { Value::Array(env) });
                     }
+                    entry.extend(part);
                     snd.push(Value::Array(entry));
                 }
             }

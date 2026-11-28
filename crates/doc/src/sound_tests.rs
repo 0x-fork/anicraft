@@ -405,6 +405,22 @@ fn in_and_out_points_are_what_plays_repeats_and_is_saved() {
 }
 
 #[test]
+fn an_animate_file_s_points_are_samples_at_44_1_khz_whatever_the_sound_s_rate() {
+    let mut fs = FrameSound::new(SoundId(7));
+    // Half a second to a second and a half of a 2 s sound at 8 kHz.
+    assert!(fs.set_points_44k(22_050.0, Some(66_150.0), 8000, 16_000));
+    assert_eq!((fs.in_frames, fs.out_frames), (4000, Some(12_000)));
+    // No out point, or one at or past the end, is the sound's end.
+    assert!(fs.set_points_44k(0.0, Some(1.0e12), 8000, 16_000) && fs.set_points_44k(44_100.0, None, 8000, 16_000));
+    assert_eq!((fs.in_frames, fs.out_frames), (8000, None));
+    // Points that aren't times, or leave nothing, change nothing.
+    for (a, b) in [(f64::NAN, None), (-1.0, None), (0.0, Some(f64::INFINITY)), (44_100.0, Some(44_100.0)), (88_200.0, None), (66_150.0, Some(22_050.0))] {
+        assert!(!fs.set_points_44k(a, b, 8000, 16_000), "{a} {b:?}");
+        assert_eq!((fs.in_frames, fs.out_frames), (8000, None));
+    }
+}
+
+#[test]
 fn hostile_in_and_out_points_stay_inside_the_sound() {
     for (a, b, offset) in [(u64::MAX, None, u64::MAX), (9000, Some(100), 3), (100, Some(100), 0), (2000, Some(u64::MAX), u64::MAX), (0, Some(0), 9)] {
         let fs = trimmed(SoundSync::Event, MAX_REPEAT + 9, true, a, b, offset).unwrap();
