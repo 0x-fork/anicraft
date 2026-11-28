@@ -95,6 +95,62 @@
     `movie_clip` or `button`, default `graphic`) and reports the created `symbol`, `symbol_name`
     and `symbol_kind` whenever it converts artwork, still in one undo step.
 
+* **Previous Keyframe and Next Keyframe** (backlog P-026, #51; by DadStay, from #619): Control ›
+  Previous Keyframe (Alt+,) and Next Keyframe (Alt+.) move the playhead to the active layer's
+  nearest keyframe that way, and stay put when there is none. From the command line and MCP,
+  `timeline.prev_keyframe` and `timeline.next_keyframe` also take `layer`, `layers` or
+  `all_layers`.
+* **Eased tweens from Animate files ease the right way** (#163; by rcoenen, #663). A classic or
+  shape tween's ease in an imported `.fla` or XFL file played back the wrong way round: one
+  that should start slowly and speed up started quickly and slowed down, and the other way
+  about. Both importers now read the ease as Flash draws it, checked against the frames the
+  maker of a Flash 8 test file published beside it. A document imported before this keeps the
+  old direction; open the Animate file again.
+* **A genuine Flash 8 file is tested on every change** (by rcoenen, #661; the file by
+  goodtestingtube, MIT): the legacy `.fla` import was checked only against published samples
+  that can't be committed. Not a change you will see.
+
+* **The web editor, tried in a real browser** (M8, backlog P-007, ADR 0137; #55, #56). We ran
+  the browser build in Chrome the way an artist would and fixed what broke.
+  * **F5 inserts a frame instead of reloading the page.** The browser used to act on the
+    editor's shortcuts first: F5 and Ctrl+R (Import to Stage) reloaded the page, Ctrl+D
+    bookmarked it, Alt+F opened the browser's menu. The editor now keeps the keys it uses;
+    the rest (F12, Ctrl+T, Alt+D) stay the browser's. Ctrl+N and Ctrl+W can't be had by any
+    page: use the File menu or the command palette.
+  * **A PNG or SVG sequence arrives whole, as one ZIP.** It used to be one download per frame,
+    and the browser quietly dropped most of them (10 to 18 of 48). A sprite sheet with its
+    frame map is one ZIP too.
+  * **A file with the name of an open document opens**, in its own tab. It was refused as
+    "already open", so a backup from another folder couldn't be opened.
+  * Saving, opening, importing and exporting (#55) and preferences kept across a reload (#56)
+    are now checked in headless Chrome by `scripts/web-check.sh`. Releases don't carry the web
+    build yet (#316): the zip is made, the release workflow has to be told to attach it.
+
+* **No line of the stage between merged fills** (backlog P-013, ADR 0138, #182). Two fills of
+  one merged drawing that share an edge, such as a shape cut by a curve, showed a hairline of
+  whatever was below along it: each was anti-aliased on its own and drawn over the other.
+  Fills of one drawing are now added up where they meet, on the stage (CPU and GPU), in Test
+  Movie and in every picture and video export; a mask drawn as several fills no longer leaks
+  along their edges. The same frame takes the same time to draw (2.4 ms for 1,000 joined fills
+  at 1280 × 720). Not yet in SVG, HTML and Lottie exports, where the viewer draws each fill.
+* **A preference for the marquee** (Preferences › Stage): **The marquee takes objects it
+  touches**, on as before. Off, a box dragged with the Selection tool takes only the objects
+  wholly inside it. Headless: `view.select_touching {on}`, and `touch` on `raw.select_rect`.
+* **The guide tells the truth** (backlog P-016). Every "not yet" in the guide was checked
+  against the code. "Coming from Animate" no longer lists as missing what has shipped (moving
+  the Tools panel, Asset Warp, the Paint Brush, Ctrl+J and the panel keys, saved workspaces,
+  document tabs, Envelope, bone springs, the brush library and pressure curves, per-character
+  styles, text on a path), and the drawing chapter covers the Paint Brush, pressure curves and
+  the Brush Library.
+* **From outside** (M8): leaving the zoom field without typing
+  keeps a fitted view, and the view's centre is right at very small zooms (ViktorBystrov72,
+  #633); no fragments of an older picture show on the pasteboard while stage tiles are
+  replaced (Untoldent, #669); the GPU counts the scratch memory of filtered work still in
+  flight and hands a tile to the CPU instead of running out (Untoldent, #664; in the browser,
+  where that can't be counted, filtered layers still draw on the GPU).
+* **A test that failed now and then** (`stage_work_is_submitted_only_inside_the_frame`): it
+  watched the window's submit gate, which every other test that draws a frame opens and closes
+  from its own thread. It now has a gate of its own; nothing in the app changed.
 ## 0.3.0 (2026-11-28)
 
 The first release since 0.2.1 (2026-11-12). It carries everything listed below, from the Flash 8 to
