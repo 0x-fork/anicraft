@@ -18,7 +18,40 @@ pub const MAX_CELLS: usize = 16_000_000;
 /// Closed contours at level 0.5 of `values` (row-major, `w × h`); cell `(x, y)` has its centre
 /// at `(x + 0.5, y + 0.5)`. Values outside the grid count as 0. Empty when the sizes disagree.
 pub fn contours(values: &[f32], w: usize, h: usize) -> Vec<Vec<Vec2>> {
-    if w == 0 || h == 0 || w.saturating_mul(h) != values.len() || values.len() > MAX_CELLS {
+    contours_of(values.len(), w, h, |i| values.get(i).copied().unwrap_or(0.0))
+}
+
+/// The outlines of a mask of cells that are in (not zero) or out, exactly along the cells'
+/// edges: every point is a cell corner, and only the corners where the outline turns are kept
+/// (the Magic Wand's area, ADR 0142). Cell `(x, y)` is the square from `(x, y)` to
+/// `(x + 1, y + 1)`. Where two cells touch only at a corner the outline passes through that
+/// point twice; filled by the even-odd rule it covers exactly the cells.
+pub fn mask_outlines(mask: &[u8], w: usize, h: usize) -> Vec<Vec<Vec2>> {
+    // The contour at one half runs along the cells' edges and cuts each corner from the middle
+    // of one edge to the middle of the next: put the corners back.
+    let on_grid = |v: f32| (v - v.round()).abs() < 1e-3;
+    contours_of(mask.len(), w, h, |i| if mask.get(i).is_some_and(|m| *m != 0) { 1.0 } else { 0.0 })
+        .into_iter()
+        .filter_map(|lp| {
+            let n = lp.len();
+            let mut out: Vec<Vec2> = Vec::with_capacity(n);
+            for (i, a) in lp.iter().enumerate() {
+                let b = lp.get((i + 1) % n).copied().unwrap_or(*a);
+                // From the middle of an upright edge to the middle of a level one (or the other
+                // way): the corner between them is where one's x meets the other's y.
+                if on_grid(a.x) && on_grid(b.y) && !on_grid(a.y) && !on_grid(b.x) {
+                    out.push(Vec2::new(a.x.round(), b.y.round()));
+                } else if on_grid(a.y) && on_grid(b.x) && !on_grid(a.x) && !on_grid(b.y) {
+                    out.push(Vec2::new(b.x.round(), a.y.round()));
+                }
+            }
+            (out.len() >= 4).then_some(out)
+        })
+        .collect()
+}
+
+fn contours_of(len: usize, w: usize, h: usize, value: impl Fn(usize) -> f32) -> Vec<Vec<Vec2>> {
+    if w == 0 || h == 0 || w.saturating_mul(h) != len || len > MAX_CELLS {
         return Vec::new();
     }
     let (wi, hi) = (w as i64, h as i64);
@@ -26,7 +59,7 @@ pub fn contours(values: &[f32], w: usize, h: usize) -> Vec<Vec<Vec2>> {
         if x < 0 || y < 0 || x >= wi || y >= hi {
             return 0.0;
         }
-        values.get((y * wi + x) as usize).copied().unwrap_or(0.0)
+        value((y * wi + x) as usize)
     };
     let lvl = 0.5f32;
     let point = |a: (i64, i64), b: (i64, i64)| -> Vec2 {
@@ -206,6 +239,25 @@ mod tests {
         // A ring has an outer boundary and a hole.
         let ring = grid(20, 20, |x, y| (2..18).contains(&x) && (2..18).contains(&y) && !((7..13).contains(&x) && (7..13).contains(&y)));
         assert_eq!(contours(&ring, 20, 20).len(), 2);
+        // A mask of the same cells: the same two loops, on the cells' corners exactly.
+        let mask: Vec<u8> = ring.iter().map(|v| u8::from(*v > 0.5)).collect();
+        let exact = mask_outlines(&mask, 20, 20);
+        assert_eq!(exact.iter().map(Vec::len).collect::<Vec<_>>(), [4, 4]);
+        for corner in [Vec2::new(2.0, 2.0), Vec2::new(18.0, 18.0), Vec2::new(7.0, 7.0), Vec2::new(13.0, 13.0)] {
+            assert!(exact.iter().any(|l| l.contains(&corner)), "{corner:?} in {exact:?}");
+        }
+        assert!(mask_outlines(&mask, 20, 19).is_empty(), "a size that disagrees traces nothing");
+        // An L of three cells has six corners and the area of three cells.
+        let l = mask_outlines(&[1, 0, 1, 1], 2, 2);
+        assert_eq!(l.len(), 1);
+        assert_eq!(l[0].len(), 6);
+        assert!((crate::polygons::area(&l).abs() - 3.0).abs() < 1e-6);
+        // Two cells touching at a corner: their squares, meeting at the point between them
+        // (one outline that passes through it twice).
+        let two = mask_outlines(&[1, 0, 0, 1], 2, 2);
+        assert_eq!(two.iter().map(Vec::len).sum::<usize>(), 8);
+        assert_eq!(two.iter().flatten().filter(|p| **p == Vec2::new(1.0, 1.0)).count(), 2);
+        assert!(two.iter().flatten().all(|p| p.x.fract() == 0.0 && p.y.fract() == 0.0));
     }
 
     #[test]

@@ -111,7 +111,7 @@ pub(crate) fn style(s: &Session, p: &Value, closed: bool) -> Result<(Option<Pain
     Ok((fill, stroke))
 }
 
-fn rect_params(p: &Value) -> Result<(f32, f32, f32, f32)> {
+pub(crate) fn rect_params(p: &Value) -> Result<(f32, f32, f32, f32)> {
     let (x, y, w, h) = (f32_req(p, "x")?, f32_req(p, "y")?, f32_req(p, "w")?, f32_req(p, "h")?);
     if w.abs() < 0.5 || h.abs() < 0.5 {
         return Err(EngineError::Param("shape is too small (width and height must be at least 0.5)".into()));

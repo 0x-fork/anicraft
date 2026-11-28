@@ -77,7 +77,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Smooth",
             "Modify/Shape",
             None,
-            "{strength? (1..=100, default 50), id? (default: the selected shapes)} softens the curves of the selected lines and fill outlines and evens out small bumps; repeatable → {changed}",
+            "{strength? (1..=100, default 50), below?, above? (degrees, 0..=180: Advanced Smooth's “smooth angle below” and “smooth angle above”. A corner's angle is the one between the two segments meeting there, 180 where the outline runs straight through; only corners at most `below` or at least `above` are smoothed, the rest keep their place and handles. Neither: every corner), id? (default: the selected shapes)} softens the curves of the selected lines and fill outlines and evens out small bumps; repeatable → {changed}",
             true,
             |s, p| s.each_layer(false, |s| smooth_cmd(s, p)),
         ),
@@ -452,7 +452,12 @@ fn rewrite_paths(s: &mut Session, p: &Value, nothing: &str, noop: bool, mut op: 
 
 fn smooth_cmd(s: &mut Session, p: &Value) -> Result<Value> {
     let strength = strength_param(p, 1.0)? / 100.0;
-    let (changed, _, _) = rewrite_paths(s, p, "the selection has no shapes to smooth (select lines or fills, or break a symbol apart)", false, |path| curve::smooth(path, strength))?;
+    let angle = |key: &str| match opt_f32(p, key)? {
+        Some(v) if !(0.0..=180.0).contains(&v) => Err(EngineError::Param(format!("param '{key}' must be an angle between 0 and 180 degrees"))),
+        v => Ok(v),
+    };
+    let angles = curve::SmoothAngles { below: angle("below")?, above: angle("above")? };
+    let (changed, _, _) = rewrite_paths(s, p, "the selection has no shapes to smooth (select lines or fills, or break a symbol apart)", false, |path| curve::smooth_where(path, strength, angles))?;
     Ok(json!({"changed": changed}))
 }
 
