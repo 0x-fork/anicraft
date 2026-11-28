@@ -96,11 +96,13 @@ pub enum Icon {
     PanelHistory,
     PanelOutput,
     PanelActions,
+    PanelFramePicker,
 }
 
 impl Icon {
     #[cfg(test)]
-    pub const ALL: [Icon; 82] = [
+    pub const ALL: [Icon; 83] = [
+        Icon::PanelFramePicker,
         Icon::Lasso,
         Icon::PanelProperties,
         Icon::PanelSwatches,
@@ -310,6 +312,8 @@ impl Icon {
             Icon::PanelHistory => ("anicraft-panel-history", false),
             Icon::PanelOutput => ("anicraft-panel-output", false),
             Icon::PanelActions => ("anicraft-panel-actions", false),
+            // The Frame Picker: a strip of frames, one ticked.
+            Icon::PanelFramePicker => ("anicraft-panel-frame-picker", false),
         }
     }
 }
@@ -395,6 +399,7 @@ static FILES: &[(&str, &str)] = &[
     ("anicraft-panel-history", include_str!("../assets/icons/anicraft-panel-history.svg")),
     ("anicraft-panel-output", include_str!("../assets/icons/anicraft-panel-output.svg")),
     ("anicraft-panel-actions", include_str!("../assets/icons/anicraft-panel-actions.svg")),
+    ("anicraft-panel-frame-picker", include_str!("../assets/icons/anicraft-panel-frame-picker.svg")),
 ];
 
 /// The value of attribute `name` in an element's tag text.
