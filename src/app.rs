@@ -3018,6 +3018,16 @@ impl App {
                     crate::envelope::select(self, 1);
                 }
             }
+            Some("soundtrim") => {
+                // The beat as a stream with in and out points, cut in two at the playhead, its
+                // envelope editor open on the first half (ADR 0140).
+                if self.import_demo_beat() {
+                    self.run("sound.set", json!({"frame": 0, "sync": "stream", "in_sec": 0.25, "out_sec": 1.5, "effect": "fade_out"}));
+                    self.run("sound.split", json!({"frame": 14}));
+                    self.run("timeline.goto", json!({"frame": 6}));
+                    crate::envelope::open(self);
+                }
+            }
             Some(which @ ("hints" | "hintsend")) => {
                 // A square shape-tweening into a circle on a new layer, with three shape hints:
                 // a placed on both keyframes, b on the first only, c just added (unplaced).

@@ -218,6 +218,7 @@ fn apply_trim(p: &Value, mut fs: FrameSound, snd: Option<&Sound>) -> Result<Fram
     }
     let snd = snd.ok_or_else(|| EngineError::State("the keyframe's sound is no longer in the library: its in and out points can't be set".into()))?;
     let rate = f64::from(snd.rate.max(1));
+    let started = fs.window(snd.frames).0 + fs.offset(snd.frames);
     let seconds = |key: &str, v: &Value| -> Result<u64> {
         let x = v.as_f64().filter(|x| x.is_finite() && (0.0..=MAX_ENVELOPE_SECONDS).contains(x)).ok_or_else(|| EngineError::Param(format!("param '{key}' must be seconds into the sound (0 to {MAX_ENVELOPE_SECONDS}), or null")))?;
         Ok((x * rate).round() as u64)
@@ -235,6 +236,17 @@ fn apply_trim(p: &Value, mut fs: FrameSound, snd: Option<&Sound>) -> Result<Fram
     }
     if fs.window(snd.frames).1 == 0 {
         return Err(EngineError::Param(format!("the in point must come before the out point and the sound's end ('{}' is {:.3} s long)", snd.name, snd.seconds())));
+    }
+    // A custom envelope's times count from where the sound is first heard. When that moves,
+    // the points move the other way, so each stays on the audio it was drawn over.
+    let starts = fs.window(snd.frames).0 + fs.offset(snd.frames);
+    if let SoundEffect::Custom(pts) = &fs.effect
+        && starts != started
+        && !pts.is_empty()
+    {
+        let by = (starts as f64 - started as f64) / rate;
+        let moved = if by > 0.0 { split_points(pts, by).1 } else { clean_points(&pts.iter().map(|p| EnvelopePoint::new(p.at - by, p.left, p.right)).collect::<Vec<_>>()) };
+        fs.effect = SoundEffect::Custom(moved);
     }
     Ok(fs)
 }

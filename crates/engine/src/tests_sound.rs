@@ -435,6 +435,17 @@ fn in_and_out_points_are_what_every_export_plays() {
         assert!(s.execute("sound.set", &bad).is_err(), "{bad}");
         assert_eq!(s.doc, before, "{bad}");
     }
+    // A custom envelope stays on the audio it was drawn over when the in point moves: its
+    // times count from where the sound is first heard, so they move the other way.
+    run(&mut s, "sound.set", json!({"in_sec": null, "out_sec": null, "envelope": [[0.125, 1, 1], [0.25, 0, 0]]}));
+    let whole = left(&export(&mut s, &dir, "e.wav", json!({})));
+    let v = run(&mut s, "sound.set", json!({"in_sec": 0.0625}));
+    assert_eq!(v["envelope"], json!([{"at": 0.0625, "left": 1.0, "right": 1.0}, {"at": 0.1875, "left": 0.0, "right": 0.0}]));
+    assert_eq!(&left(&export(&mut s, &dir, "f.wav", json!({})))[..2000], &whole[500..2500]);
+    let v = run(&mut s, "sound.set", json!({"in_sec": 0}));
+    assert_eq!(v["envelope"][0]["at"], json!(0.125));
+    assert_eq!(left(&export(&mut s, &dir, "g.wav", json!({}))), whole);
+    run(&mut s, "sound.set", json!({"in_sec": 0.125, "effect": "none"}));
     // Saved and opened again the points are there; another sound starts whole.
     let back = format::from_json(&format::to_json(&s.doc).unwrap()).unwrap();
     assert_eq!(back, s.doc);

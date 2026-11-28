@@ -3149,8 +3149,22 @@ fn sound_rows(app: &mut App, ui: &mut egui::Ui, current: Option<anicraft_engine:
         })
         .response
         .set_name(tr!("Sound effect"));
-        if ui.small_button(tr!("Edit…")).on_hover_text(tr!("Edit Envelope: the volume of each channel over the sound's time")).named(tr!("Edit sound envelope")).clicked() {
+        if ui.small_button(tr!("Edit…")).on_hover_text(tr!("Edit Envelope: the volume of each channel over the sound's time, and its in and out points")).named(tr!("Edit sound envelope")).clicked() {
             crate::envelope::open(app);
+        }
+    });
+    // The part of the sound it plays (ADR 0140), and Split Audio at the playhead.
+    row_prose(ui, tr!("Plays"), |ui| {
+        let part = app.s.doc.sound(f.sound).map(|x| (f.window(x.frames), f64::from(x.rate.max(1)), x.frames));
+        let shown = match part {
+            Some(((first, len), rate, total)) if (first, len) != (0, total) => tr!("{from} s to {to} s", from = format!("{:.2}", first as f64 / rate), to = format!("{:.2}", (first + len) as f64 / rate)),
+            _ => tr!("All of it").to_string(),
+        };
+        ui.label(text(Type::Body, shown)).on_hover_text(tr!("The sound's in and out points: set them in Edit Envelope"));
+        let can = crate::menus::enabled(app, "sound.split");
+        let tip = if can { tr!("Cut the sound at the playhead into two keyframes, each with its own sound settings") } else { tr!("Put the playhead inside a Stream sound, after its first frame") };
+        if ui.add_enabled(can, egui::Button::new(tr!("Split Audio")).small()).on_hover_text(tip).on_disabled_hover_text(tip).clicked() {
+            app.run("sound.split", json!({}));
         }
     });
     // What the sound can drive (ADR 0114): an object's property by its loudness, or a mouth.
