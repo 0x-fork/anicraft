@@ -519,6 +519,9 @@ pub struct App {
     pub brush_lib: crate::brush_panel::BrushLibraryView,
     /// A filter preset being named in Properties (ADR 0091).
     pub filter_naming: crate::panels::FilterNaming,
+    /// Whose effects Properties › Layer effects edits (ADR 0141): the whole layer's, or the
+    /// keyframe's at the playhead. View state.
+    pub effects_scope: crate::panels::EffectOf,
     pub brush_samples: Vec<(anicraft_engine::geom::Vec2, Option<f32>)>,
     /// Brush strokes drawn but not yet painted: their outlines are being traced on another
     /// thread (ADR 0129). Oldest first.
@@ -917,6 +920,7 @@ impl App {
             brush_clock: 0.0,
             brush_lib: crate::brush_panel::BrushLibraryView::default(),
             filter_naming: Default::default(),
+            effects_scope: crate::panels::EffectOf::Layer,
             brush_samples: Vec::new(),
             ink: Vec::new(),
             pen_pressure: None,
