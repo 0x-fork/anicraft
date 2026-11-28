@@ -234,7 +234,7 @@ fn lines_to_fills(s: &mut Session, p: &Value) -> Result<Value> {
             // A line that draws nothing (no width) has no outline to keep.
             return Ok(None);
         }
-        let fill = Shape { path: Arc::new(outline.transformed(inv)), fill: Some(Paint::Solid(st.color)), stroke: None, fill_rule: FillRule::EvenOdd, merge: sh.merge, warp: None };
+        let fill = Shape { path: Arc::new(outline.transformed(inv)), fill: Some(Paint::Solid(st.color)), stroke: None, fill_rule: FillRule::EvenOdd, merge: sh.merge, warp: None, primitive: None };
         Ok(Some(match &sh.fill {
             // The shape keeps its fill; the line's outline lies over it, as the line did.
             Some(_) => vec![(Shape { stroke: None, ..sh.clone() }, true), (fill, false)],
@@ -324,7 +324,7 @@ fn soften(s: &mut Session, p: &Value) -> Result<Value> {
         for (i, band) in parts.enumerate() {
             let Some(paint) = faded(fill, band_alpha(i as u32 + 1, steps)) else { continue };
             if !band.is_empty() {
-                made.push((Shape { path: Arc::new(band.transformed(inv)), fill: Some(paint), stroke: None, fill_rule: FillRule::EvenOdd, merge: sh.merge, warp: None }, false));
+                made.push((Shape { path: Arc::new(band.transformed(inv)), fill: Some(paint), stroke: None, fill_rule: FillRule::EvenOdd, merge: sh.merge, warp: None, primitive: None }, false));
             }
         }
         made.reverse();

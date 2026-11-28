@@ -118,12 +118,81 @@ pub fn contours(values: &[f32], w: usize, h: usize) -> Vec<Vec<Vec2>> {
     out
 }
 
+/// A closed loop with the points left out that lie within `tol` of the line between the ones
+/// kept (Douglas and Peucker's rule, from the two points farthest apart). Never fewer than three
+/// points; a loop that short, or a tolerance that isn't above zero, comes back as it is. The
+/// work list is a stack on the heap, so a long loop can't overflow the call stack.
+pub fn simplify_loop(points: &[Vec2], tol: f32) -> Vec<Vec2> {
+    let n = points.len();
+    if n <= 3 || !(tol.is_finite() && tol > 0.0) {
+        return points.to_vec();
+    }
+    let at = |i: usize| points.get(i % n).copied().unwrap_or(Vec2::ZERO);
+    // Split the loop at its first point and the one farthest from it.
+    let far = (1..n).max_by(|&a, &b| at(a).distance(at(0)).total_cmp(&at(b).distance(at(0)))).unwrap_or(n / 2);
+    let mut keep = vec![false; n];
+    if let Some(k) = keep.get_mut(0) {
+        *k = true;
+    }
+    if let Some(k) = keep.get_mut(far) {
+        *k = true;
+    }
+    // Spans `lo..=hi` of indices (past `n` wraps to the start).
+    let mut todo = vec![(0usize, far), (far, n)];
+    while let Some((lo, hi)) = todo.pop() {
+        let (a, b) = (at(lo), at(hi));
+        let mut worst = (0.0f32, lo);
+        for i in lo + 1..hi {
+            let d = crate::segment_distance(at(i), a, b);
+            if d > worst.0 {
+                worst = (d, i);
+            }
+        }
+        if worst.0 > tol {
+            if let Some(k) = keep.get_mut(worst.1 % n) {
+                *k = true;
+            }
+            todo.push((lo, worst.1));
+            todo.push((worst.1, hi));
+        }
+    }
+    let out: Vec<Vec2> = points.iter().zip(&keep).filter(|(_, k)| **k).map(|(p, _)| *p).collect();
+    if out.len() >= 3 { out } else { points.to_vec() }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn grid(w: usize, h: usize, inside: impl Fn(usize, usize) -> bool) -> Vec<f32> {
         (0..w * h).map(|i| if inside(i % w, i / w) { 1.0 } else { 0.0 }).collect()
+    }
+
+    /// A staircase along a diagonal becomes the diagonal; corners farther out than the
+    /// tolerance stay, and a triangle is never thinned.
+    #[test]
+    fn simplify_loop_keeps_what_the_tolerance_asks() {
+        let mut stairs = vec![Vec2::new(0.0, 0.0)];
+        for i in 0..50 {
+            stairs.push(Vec2::new(i as f32 + 1.0, i as f32));
+            stairs.push(Vec2::new(i as f32 + 1.0, i as f32 + 1.0));
+        }
+        stairs.push(Vec2::new(0.0, 50.0));
+        let out = simplify_loop(&stairs, 1.0);
+        assert!(out.len() < 8, "{} points left", out.len());
+        for corner in [Vec2::new(0.0, 0.0), Vec2::new(50.0, 50.0), Vec2::new(0.0, 50.0)] {
+            assert!(out.contains(&corner), "{corner:?} stays");
+        }
+        for p in &stairs {
+            let d = (0..out.len()).map(|i| crate::segment_distance(*p, out[i], out[(i + 1) % out.len()])).fold(f32::MAX, f32::min);
+            assert!(d <= 1.0 + 1e-4, "{p:?} is {d} away");
+        }
+        assert_eq!(simplify_loop(&stairs, 0.0), stairs);
+        let tri = [Vec2::new(0.0, 0.0), Vec2::new(1.0, 0.0), Vec2::new(0.0, 1.0)];
+        assert_eq!(simplify_loop(&tri, 100.0), tri);
+        // A long loop is no deeper for the machine than a short one.
+        let ring: Vec<Vec2> = (0..200_000).map(|i| { let a = i as f32 * 3.1e-5; Vec2::new(a.cos() * 1e4, a.sin() * 1e4) }).collect();
+        assert!(simplify_loop(&ring, 0.5).len() < ring.len());
     }
 
     #[test]

@@ -137,7 +137,7 @@ pub(crate) fn add_shape(s: &mut Session, name: &str, local: Path, origin: Vec2, 
         name: String::new(),
         transform: Affine::translate(origin.x, origin.y),
         color: ColorEffect::default(),
-        kind: ElementKind::Shape(Shape { path: Arc::new(local), fill, stroke, fill_rule: Default::default(), merge, warp: None }),
+        kind: ElementKind::Shape(Shape { path: Arc::new(local), fill, stroke, fill_rule: Default::default(), merge, warp: None, primitive: None }),
     };
     if merge {
         let merged = crate::merge::merge_in(s, vec![el])?;
@@ -1139,7 +1139,7 @@ fn convert_to_bitmap(s: &mut Session, _: &Value) -> Result<Value> {
             stroke: None,
             fill_rule: anicraft_geom::FillRule::NonZero,
             merge: false,
-            warp: None,
+            warp: None, primitive: None,
         }),
     });
     for l in layers {
@@ -1239,7 +1239,7 @@ fn trace_bitmap(s: &mut Session, p: &Value) -> Result<Value> {
                         stroke: None,
                         fill_rule: anicraft_geom::FillRule::NonZero,
                         merge: true,
-                        warp: None,
+                        warp: None, primitive: None,
                     }),
                 }
             })
@@ -1478,7 +1478,7 @@ fn place_bitmap(s: &mut Session, bitmap: anicraft_doc::BitmapId, x: f32, y: f32)
             stroke: None,
             fill_rule: anicraft_geom::FillRule::NonZero,
             merge: false,
-            warp: None,
+            warp: None, primitive: None,
         }),
     };
     s.editable_keyframe()?.elements.push(Arc::new(el));
