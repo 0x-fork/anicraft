@@ -50,6 +50,7 @@ pub mod cmds_plugin;
 mod cmds_scene;
 pub mod cmds_frame_ops;
 pub mod cmds_sound;
+pub mod cmds_symbol_layers;
 pub mod cmds_audio_keys;
 pub mod cmds_data;
 pub mod data_import;
@@ -204,6 +205,7 @@ pub fn commands() -> Vec<CommandSpec> {
     v.extend(cmds_plugin::specs());
     v.extend(cmds_sound::specs());
     v.extend(cmds_frame_ops::specs());
+    v.extend(cmds_symbol_layers::specs());
     v.extend(cmds_audio_keys::specs());
     v.extend(cmds_video::specs());
     v.extend(cmds_actions::specs());
@@ -248,7 +250,7 @@ pub use cmds_layer::LAYER_COLORS;
 /// The command namespaces that change a timeline's layers and frames, refused while a group is
 /// open for editing (ADR 0073): a group is one layer and one frame. A name ending in `.` is a
 /// namespace, any other one command.
-const GROUP_REFUSES: &[&str] = &["timeline.", "layer.", "camera.", "bone.", "motion.", "tween.", "frames.", "modify.distribute_to_keyframes", "sound.place", "sound.split", "sound.to_keyframes", "sound.lip_sync", "script.set", "script.clear"];
+const GROUP_REFUSES: &[&str] = &["timeline.", "layer.", "camera.", "bone.", "motion.", "tween.", "frames.", "modify.distribute_to_keyframes", "modify.break_apart_to_layers", "modify.layers_to_symbol", "sound.place", "sound.split", "sound.to_keyframes", "sound.lip_sync", "script.set", "script.clear"];
 
 /// Last addressable frame (0-based); about 70 minutes at 24 fps.
 pub const MAX_FRAME: u32 = anicraft_doc::MAX_FRAME;

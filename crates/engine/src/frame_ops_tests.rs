@@ -3,7 +3,7 @@
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
 use super::*;
-use anicraft_doc::{Easing, Element, ElementId, ElementKind, Keyframe, MotionTween, Paint, Property, Rgba, Shape, ShapeHint, Tween, TweenKind, evaluate_layer_elements};
+use anicraft_doc::{Easing, Element, ElementId, ElementKind, Keyframe, LayerId, MotionTween, Paint, Property, Rgba, Shape, ShapeHint, Tween, TweenKind, evaluate_layer_elements};
 use anicraft_geom::{Affine, Path, Vec2};
 use serde_json::json;
 use std::sync::Arc;
@@ -218,4 +218,129 @@ fn distribute_to_keyframes_gives_each_object_a_keyframe_and_loses_none() {
     select(&mut s, &[1, 2]);
     assert!(s.execute("modify.distribute_to_keyframes", &json!({})).unwrap_err().to_string().contains("tweened"));
     let _ = before;
+}
+
+/// What the stage draws at frame `f`: each item's transform, bottom to top.
+fn drawn(s: &mut Session, f: u32) -> Vec<[f32; 6]> {
+    s.frame = f;
+    s.display_list().items.iter().map(|i| i.transform.m).collect()
+}
+
+fn same_picture(a: &[[f32; 6]], b: &[[f32; 6]]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).all(|(a, b)| a.iter().zip(b).all(|(x, y)| (x - y).abs() < 0.05))
+}
+
+/// Three layers: a tween chain, a motion tween and two still drawings.
+fn three_layers() -> (Session, [LayerId; 3]) {
+    let mut s = session(vec![tweened(key(0, 4, vec![el(1, 0.0)]), Easing::QuadIn), key(4, 4, vec![el(1, 100.0)])]);
+    let mut ids = vec![s.layer];
+    for keys in [vec![moving(0, 8, 2)], vec![key(0, 3, vec![el(3, 40.0)]), key(3, 5, vec![el(4, 80.0)])]] {
+        let id = LayerId(s.doc.alloc_id());
+        let mut l = anicraft_doc::Layer::new(id, format!("L{}", id.0));
+        l.keyframes = keys.into_iter().map(Arc::new).collect();
+        s.doc.timeline_mut(0).layers.push(Arc::new(l));
+        ids.push(id);
+    }
+    (s, [ids[0], ids[1], ids[2]])
+}
+
+#[test]
+fn layers_become_a_symbol_and_come_back_showing_the_same_frames() {
+    let (mut s, [a, b, c]) = three_layers();
+    let before: Vec<_> = (0..8).map(|f| drawn(&mut s, f)).collect();
+    let v = s.execute("modify.layers_to_symbol", &json!({"layers": [a.0, b.0], "name": "Walk"})).unwrap();
+    assert_eq!((v["layers"].as_u64(), v["frames"].as_u64(), v["name"].as_str()), (Some(2), Some(8), Some("Walk")));
+    let tl = s.doc.timeline(0);
+    assert_eq!(tl.layers.iter().map(|l| l.id.0).collect::<Vec<_>>(), [v["layer"].as_u64().unwrap(), c.0], "one layer in their place");
+    assert_eq!(s.doc.library.last().map(|x| x.timeline.layers.iter().map(|l| l.id).collect::<Vec<_>>()), Some(vec![a, b]), "the layers themselves moved");
+    for f in 0..8 {
+        assert!(same_picture(&drawn(&mut s, f), &before[f as usize]), "as a symbol, frame {f}");
+    }
+    // The instance is selected: breaking it apart puts the layers back, in a folder.
+    s.frame = 0;
+    let w = s.execute("modify.break_apart_to_layers", &json!({})).unwrap();
+    assert_eq!((w["layers"].as_array().map(Vec::len), w["frames"].as_u64(), w["left_out"].clone()), (Some(2), Some(8), json!([])));
+    let tl = s.doc.timeline(0);
+    let folder = tl.layers.iter().find(|l| l.id.0 == w["folder"].as_u64().unwrap()).unwrap();
+    assert_eq!((folder.kind, folder.name.as_str()), (anicraft_doc::LayerKind::Folder, "Walk"));
+    assert!(tl.layers.iter().filter(|l| w["layers"].as_array().unwrap().contains(&json!(l.id.0))).all(|l| l.parent == Some(folder.id)));
+    assert_eq!(s.doc.library.len(), 1, "the symbol stays in the Library");
+    for f in 0..8 {
+        assert!(same_picture(&drawn(&mut s, f), &before[f as usize]), "as layers again, frame {f}");
+    }
+    // The copy has ids of its own: nothing on the timeline shares an id with the symbol.
+    let inside: Vec<u64> = s.doc.library[0].timeline.layers.iter().flat_map(|l| l.keyframes.iter().flat_map(|k| k.elements.iter().map(|e| e.id.0))).collect();
+    assert!(s.doc.timeline(0).layers.iter().flat_map(|l| l.keyframes.iter().flat_map(|k| k.elements.iter())).all(|e| !inside.contains(&e.id.0)));
+    // Saved and opened again it is the same document; each command is one undo step.
+    assert_eq!(format::from_json(&format::to_json(&s.doc).unwrap()).unwrap(), s.doc);
+    s.execute("edit.undo", &json!({})).unwrap();
+    s.execute("edit.undo", &json!({})).unwrap();
+    assert_eq!(s.doc.timeline(0).layers.iter().map(|l| l.id).collect::<Vec<_>>(), [a, b, c]);
+}
+
+#[test]
+fn a_placed_instance_breaks_apart_where_and_when_it_was() {
+    let (mut s, [a, b, _]) = three_layers();
+    let v = s.execute("modify.layers_to_symbol", &json!({"layers": [a.0, b.0]})).unwrap();
+    let (holder, inst) = (LayerId(v["layer"].as_u64().unwrap()), ElementId(v["instance"].as_u64().unwrap()));
+    // The instance moved, scaled and faded, on a keyframe that starts at frame 3.
+    {
+        let l = Arc::make_mut(s.doc.timeline_mut(0).layers.iter_mut().find(|l| l.id == holder).unwrap());
+        let k = Arc::make_mut(&mut l.keyframes[0]);
+        k.start = 3;
+        let e = Arc::make_mut(&mut k.elements[0]);
+        e.transform = Affine::translate(30.0, -20.0).mul(&Affine::scale(2.0, 2.0));
+        e.color = anicraft_doc::ColorEffect::Alpha(0.5);
+        l.keyframes.insert(0, Arc::new(Keyframe::new(0, 3)));
+    }
+    let before: Vec<_> = (0..11).map(|f| drawn(&mut s, f)).collect();
+    s.frame = 5;
+    s.layer = holder;
+    s.select_only([inst]);
+    let w = s.execute("modify.break_apart_to_layers", &json!({})).unwrap();
+    assert_eq!(w["from"].as_u64(), Some(3));
+    for f in 0..11 {
+        assert!(same_picture(&drawn(&mut s, f), &before[f as usize]), "frame {f}: {:?} vs {:?}", drawn(&mut s, f), before[f as usize]);
+    }
+    let faded = s.doc.timeline(0).layers.iter().filter(|l| l.parent.is_some()).flat_map(|l| l.keyframes.iter().flat_map(|k| k.elements.iter())).all(|e| e.color == anicraft_doc::ColorEffect::Alpha(0.5));
+    assert!(faded, "the instance's colour effect goes to each piece");
+    // Stretched, a turning motion tween is exact on its keys only: the result says so.
+    let (mut s, [_, b, _]) = three_layers();
+    let v = s.execute("modify.layers_to_symbol", &json!({"layers": [b.0]})).unwrap();
+    let holder = LayerId(v["layer"].as_u64().unwrap());
+    {
+        let l = Arc::make_mut(s.doc.timeline_mut(0).layers.iter_mut().find(|l| l.id == holder).unwrap());
+        Arc::make_mut(&mut Arc::make_mut(&mut l.keyframes[0]).elements[0]).transform = Affine::scale(2.0, 0.5);
+    }
+    let (first, last) = (drawn(&mut s, 0), drawn(&mut s, 7));
+    s.frame = 0;
+    let w = s.execute("modify.break_apart_to_layers", &json!({})).unwrap();
+    assert!(w["left_out"][0].as_str().is_some_and(|x| x.contains("motion tweens")), "{w}");
+    assert!(same_picture(&drawn(&mut s, 0), &first) && same_picture(&drawn(&mut s, 7), &last), "exact on the keys");
+}
+
+#[test]
+fn symbol_and_layer_conversions_say_why_they_can_t() {
+    let (mut s, [a, _, _]) = three_layers();
+    let before = s.doc.clone();
+    let err = |s: &mut Session, id: &str, p: Value| s.execute(id, &p).unwrap_err().to_string();
+    assert!(err(&mut s, "modify.break_apart_to_layers", json!({})).contains("select one symbol instance"));
+    s.select_only([ElementId(1)]);
+    assert!(err(&mut s, "modify.break_apart_to_layers", json!({})).contains("not a symbol instance"));
+    assert!(err(&mut s, "modify.layers_to_symbol", json!({"layers": [a.0], "kind": "button"})).contains("graphic or movie_clip"));
+    assert!(s.execute("modify.layers_to_symbol", &json!({"layers": [999_999]})).is_err());
+    assert_eq!(s.doc, before);
+    // An instance's filters and blend mode belong to the symbol as one picture: said, not lost
+    // in silence.
+    let v = s.execute("modify.layers_to_symbol", &json!({"layers": [a.0]})).unwrap();
+    let holder = LayerId(v["layer"].as_u64().unwrap());
+    {
+        let l = Arc::make_mut(s.doc.timeline_mut(0).layers.iter_mut().find(|l| l.id == holder).unwrap());
+        let e = Arc::make_mut(&mut Arc::make_mut(&mut l.keyframes[0]).elements[0]);
+        if let ElementKind::Symbol { blend, .. } = &mut e.kind {
+            *blend = anicraft_doc::BlendMode::Multiply;
+        }
+    }
+    let w = s.execute("modify.break_apart_to_layers", &json!({})).unwrap();
+    assert_eq!(w["left_out"], json!(["blend mode"]));
 }

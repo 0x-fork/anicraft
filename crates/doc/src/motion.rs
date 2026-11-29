@@ -1187,6 +1187,36 @@ impl MotionTween {
         }
     }
 
+    /// Places the whole motion by an even scale `k` (positive) and a move `d`, exactly: every
+    /// frame then shows the target scaled and moved so, eases and all, since each curve only
+    /// changes by a factor and an offset. The caller places the target's own transform the
+    /// same way. `false`, changing nothing, when a value would leave its property's range.
+    pub fn place_scaled(&mut self, k: f32, d: Vec2) -> bool {
+        if !(k.is_finite() && k > 0.0 && d.is_finite()) {
+            return false;
+        }
+        let map = |p: Property, v: f32| match p {
+            Property::X => Some(v * k + d.x),
+            Property::Y => Some(v * k + d.y),
+            Property::ScaleX | Property::ScaleY => Some(v * k),
+            _ => None,
+        };
+        let fits = self.tracks.iter().all(|t| t.keys.iter().all(|key| map(t.property, key.value).is_none_or(|v| t.property.range().contains(&v))));
+        let path = self.path.as_ref().map(|p| motion_path(&p.transformed(&Affine::translate(d.x, d.y).mul(&Affine::scale(k, k)))));
+        if !fits || matches!(path, Some(None)) {
+            return false;
+        }
+        for t in &mut self.tracks {
+            for key in &mut t.keys {
+                if let Some(v) = map(t.property, key.value) {
+                    key.value = v;
+                }
+            }
+        }
+        self.path = path.flatten();
+        true
+    }
+
     pub fn track(&self, p: Property) -> Option<&Track> {
         self.tracks.iter().find(|t| t.property == p)
     }
