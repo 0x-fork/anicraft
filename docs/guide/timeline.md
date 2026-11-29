@@ -280,6 +280,37 @@ too. Pasting inserts the frames, as in Animate. Frames copied from several layer
 the layers below the one you paste into, and AniCraft creates any layers that are missing.
 Symbols travel with the frames, even into another document.
 
+### Reverse Frames
+
+**Modify › Timeline › Reverse Frames** (also in the frames' right-click menu) plays frames
+backwards. Select the frames to reverse; with no frames selected, the whole layer is reversed.
+
+* Drawings change places and keep the time each was held. If you select only the first frame
+  of a long last hold, that hold stays at the end: three drawings followed by a long pause
+  become the three drawings in reverse order, followed by the same pause. Select the whole
+  hold to move it to the front. This is where AniCraft differs from Animate on purpose.
+* Tweens run the other way, with their eases played backwards, so the motion is the same film
+  run in reverse. A selection that cuts a tween part-way grows to the keyframes at its ends.
+* A motion tween is reversed inside its own span: its curves, its path and its pinned anchors.
+* A keyframe moves whole, with its label, sound and frame script.
+
+### Convert to Frame-by-Frame Animation
+
+**Modify › Timeline › Convert to Frame-by-Frame Animation** turns the tween at the playhead
+(or every tween your selected frames touch) into keyframes, one per frame, each holding what
+that frame showed. It works on classic, shape and motion tweens and on tweened armature poses.
+Use it when you want to redraw a tween by hand. From the command line, `every` makes a
+keyframe every second or third frame instead ("on twos", "on threes").
+
+### Distribute to Keyframes
+
+Select several objects on one keyframe and choose **Modify › Timeline › Distribute to
+Keyframes** (or right-click them on the stage): each object gets a keyframe of its own, one
+frame after another, the bottom object first. It is a quick way to turn drawings made side by
+side, or a set of imported pictures, into an animation. Objects you didn't select stay on the
+first keyframe. If the keyframe is held for fewer frames than there are objects, frames are
+added and the keyframes after it move right; nothing is overwritten.
+
 ### Frame labels
 
 Give a keyframe a name in **Properties › Frame › Label**. Labels show on the timeline, and

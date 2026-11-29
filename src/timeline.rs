@@ -385,6 +385,26 @@ fn elided_name(p: &egui::Painter, name: &str, color: Color32, width: f32) -> std
     p.layout_job(job)
 }
 
+/// Params for Reverse Frames and Convert to Frame-by-Frame (ADR 0140). Reverse Frames takes
+/// the selected frames when there are several, else the whole active layer; the conversion
+/// takes the tweens the selection touches, else the one at the playhead. `None`: neither.
+pub fn frame_ops_params(app: &App, id: &str) -> Option<serde_json::Value> {
+    let range = range_params(app).filter(|p| p["count"].as_u64().is_some_and(|n| n > 1));
+    match id {
+        "timeline.reverse_frames" => Some(range.unwrap_or_else(|| json!({}))),
+        "timeline.convert_to_frame_by_frame" => Some(range.unwrap_or_else(|| json!({"frame": app.s.frame, "count": 1}))),
+        _ => None,
+    }
+}
+
+/// Whether the active layer has something Reverse Frames (`tweens`: Convert to Frame-by-Frame)
+/// could act on: two keyframes or a motion tween; a tween or a motion tween.
+pub fn has_frame_ops(app: &App, tweens: bool) -> bool {
+    let Some(l) = app.s.active_layer() else { return false };
+    let moving = l.keyframes.iter().any(|k| k.motion.is_some() || k.tween.is_some());
+    if tweens { moving } else { moving || l.keyframes.len() > 1 }
+}
+
 /// Frame commands that act on the frame selection.
 pub const RANGE_COMMANDS: [&str; 7] = ["timeline.insert_frame", "timeline.remove_frame", "timeline.insert_keyframe", "timeline.insert_blank_keyframe", "timeline.clear_keyframe", "timeline.copy_frames", "timeline.cut_frames"];
 
@@ -1071,7 +1091,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 }
                 return;
             }
-            for id in ["layer.rename", "layer.new", "layer.new_folder", "layer.delete"] {
+            for id in ["layer.rename", "layer.new", "layer.new_folder", "layer.delete", "modify.layers_to_symbol"] {
                 menus::cmd_item(app, ui, id);
             }
             ui.separator();
@@ -1528,6 +1548,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             }
             ui.separator();
             for id in ["timeline.cut_frames", "timeline.copy_frames", "timeline.paste_frames"] {
+                menus::cmd_item(app, ui, id);
+            }
+            for id in ["timeline.reverse_frames", "timeline.convert_to_frame_by_frame"] {
                 menus::cmd_item(app, ui, id);
             }
             ui.separator();

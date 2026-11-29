@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+* **Timeline and symbol commands, and a sound's in and out points** (M2, ADR 0140; backlog
+  P-021 and P-022; #527, #517, #502). The commands and the sound fields were first attempted by
+  DadStay in #619.
+  * **Reverse Frames** (Modify › Timeline, and the frames' menu) plays the chosen frames
+    backwards, frame for frame. Tweens run the other way with their eases played backwards,
+    motion tweens are reversed inside their spans (curves, path, pinned anchors), and a long
+    last hold stays at the end unless all of it is selected (`timeline.reverse_frames`).
+  * **Convert to Frame-by-Frame Animation** turns classic, shape and motion tweens into
+    keyframes that hold what each frame showed (`timeline.convert_to_frame_by_frame`, `every`
+    for twos and threes).
+  * **Distribute to Keyframes** gives each selected object a keyframe of its own and never
+    overwrites a later one (`modify.distribute_to_keyframes`).
+  * **Break Apart Symbol to Layers** puts a symbol's layers, with their keyframes and tweens,
+    in a folder above the instance's layer, and **Convert Layers to Symbol** is the way back
+    (`modify.break_apart_to_layers`, `modify.layers_to_symbol`).
+  * **A sound's in and out points**: two handles in Edit Envelope, and `in_sec` and `out_sec`
+    on `sound.set` and `sound.place`. The WAV and video exports, the HTML page, playback and
+    Test Movie play the part between them, and Convert Audio to Keyframes and Auto Lip-Sync
+    read it.
+  * **Split Audio** cuts a Stream sound at the playhead into two keyframes that sound as the
+    one did; a sound that repeats or loops goes on repeating, and a fade is divided between
+    the halves (`sound.split`).
+  * Animate files' sound in and out points are read (XFL and the legacy format) instead of
+    reported.
+  * On the HTML page a Stream sound that doesn't loop now stops after its repeats, as it does
+    everywhere else, instead of looping to the end of its span.
 * **Third issue batch** (M8, ADR 0136; backlog P-012, P-018, P-020, P-021). Fifteen pull
   requests from outside, merged with their commits and listed below, by Yusuf Mantam (YusufMntm),
   Ap3pp3rs94 and Will Makes (WillMakes), with these fixes on top:
