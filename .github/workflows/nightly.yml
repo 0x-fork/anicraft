@@ -1,8 +1,10 @@
 name: AniCraft unsigned nightly
 
-# Enabled for supervised manual runs by the reviewed manual actors only; no schedule yet.
-# A later explicit opt-in may add a cadence (and a scheduled dispatch transport with it).
+# Scheduled nightly at 00:00 UTC, plus supervised manual runs by the reviewed manual actors.
+# Completed scheduled runs are transported to the protected signer branch by nightly-dispatch.yml.
 on:
+  schedule:
+    - cron: '0 0 * * *'
   workflow_dispatch:
 
 permissions:
