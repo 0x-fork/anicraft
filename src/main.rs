@@ -349,8 +349,7 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             "--help" | "-h" => out.print = Some(Print::Help),
             "--check-theme" => out.print = Some(Print::CheckTheme(PathBuf::from(args.next().ok_or("--check-theme needs a theme file")?))), // i18n-exempt: a console message
             // End of the options: everything after it is a file, even a name that reads like one
-            // of the flags above. A Nightly start arrives that way from the Launcher
-            // (`launch_profile::parse`), so its documents are never taken for flags.
+            // of the flags above.
             "--" => {
                 for rest in args.by_ref() {
                     out.file = Some(PathBuf::from(rest));
@@ -433,37 +432,31 @@ fn report_launch_profile_error(error: &str) {
 /// has been answered (the only answer that comes before the profile is validated).
 #[cfg(not(target_arch = "wasm32"))]
 fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
-    let argv: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
-    // Plain `--version`, or the Launcher's `--launch-profile nightly-v1 --profile-root <dir>
-    // --version`: answered before root validation, process identity, IPC or any window.
-    if build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1 && (build_flavor::version_query(&argv) || launch_profile::version_query(&argv))
+    let argv: Vec<_> = std::env::args_os().skip(1).collect();
+    // Standalone version probes must work even without a resolvable profile directory.
+    if build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1
+        && argv.len() == 1
+        && argv.first().is_some_and(|arg| arg == "--version" || arg == "-V")
     {
         let _ = writeln!(std::io::stdout(), "AniCraft {}", version_line()); // i18n-exempt: console text
         return None;
     }
-    // Only a nightly build reads the wrapper's root, so a stable copy never sees the variable.
-    let wrapper_root = if build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1 { std::env::var_os(launch_profile::ROOT_ENV) } else { None };
-    let early = launch_profile::parse_startup(argv, wrapper_root)
-        .and_then(|launch| {
-            build_flavor::require_profile(build_flavor::COMPILED, &launch.profile)?;
-            initialize_nightly_process_identity().map_err(|error| error.to_string())?;
-            Ok(launch)
-        })
-        .and_then(|launch| {
-            launch_profile::prepare(launch, |root| {
-                launch_profile::validate_root(root, |key| std::env::var_os(key), std::env::current_exe().ok().as_deref())
-            })
-        })
-        .unwrap_or_else(|error| {
-            report_launch_profile_error(&error);
-            std::process::exit(2)
-        });
+    let early = launch_profile::prepare_launch(build_flavor::COMPILED, argv).unwrap_or_else(|error| {
+        report_launch_profile_error(&error.to_string());
+        std::process::exit(2)
+    });
+    // Plain `--version` / `-V`, or the Launcher's `--launch-profile nightly-v1 --profile-root
+    // <dir> -- --version`: answered before root validation, process identity, IPC or any window.
+    if early.is_version_query() {
+        let _ = writeln!(std::io::stdout(), "AniCraft {}", version_line()); // i18n-exempt: console text
+        return None;
+    }
     let identity = if early.profile.is_nightly() { platform::LaunchIdentity::NightlyV1 } else { platform::LaunchIdentity::Stable };
-    if let Err(error) = launch_profile::install(early.profile).and_then(|()| platform::select_identity(identity)) {
+    if let Err(error) = initialize_nightly_process_identity().map_err(|error| error.to_string()).and_then(|()| platform::select_identity(identity)) {
         report_launch_profile_error(&error);
         std::process::exit(2);
     }
-    Some(early.args)
+    Some(early.passthrough_args)
 }
 
 /// `--control <port>` or `ANICRAFT_CONTROL_PORT`; a bad port stops the start, before a window.
