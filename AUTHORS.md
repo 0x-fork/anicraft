@@ -44,4 +44,4 @@ People who have contributed to AniCraft. The repository starts from one initial 
 * Ap3pp3rs94: Alt-drag a copy with Free Transform (#652).
 * Will Makes (WillMakes): `camera.set` saying which keyframe it edited (#674).
 * rcoenen: eased tweens from Animate files that ease the way Flash draws them, and a genuine Flash 8 file as a test fixture (#663, #661).
-* DadStay: Previous Keyframe and Next Keyframe (from #619).
+* DadStay: Previous Keyframe and Next Keyframe, and the icons and keys of the Lasso's Polygon and Magic Wand modes (from #619).

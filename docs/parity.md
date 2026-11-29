@@ -32,8 +32,8 @@ AniCraft is an independent, open-source project, and is not affiliated with or e
 | Area | Done (ours included) | Partial | Missing | Won't do |
 |---|---|---|---|---|
 | Workspace and panels | 23 | 5 | 4 | 2 |
-| Tools | 20 | 7 | 6 | 1 |
-| Drawing model | 17 | 4 | 2 | 0 |
+| Tools | 22 | 8 | 3 | 1 |
+| Drawing model | 19 | 3 | 1 | 0 |
 | Colour | 8 | 1 | 2 | 2 |
 | Text | 9 | 4 | 5 | 2 |
 | Symbols and Library | 14 | 3 | 3 | 0 |
@@ -52,13 +52,13 @@ AniCraft is an independent, open-source project, and is not affiliated with or e
 | Accessibility | 4 | 2 | 1 | 0 |
 | Preferences and shortcuts | 6 | 2 | 0 | 1 |
 | Automation | 4 | 2 | 1 | 1 |
-| **All** | **203** | **55** | **63** | **27** |
+| **All** | **207** | **55** | **59** | **27** |
 
 The counts are of the rows below, so they weigh a small feature like a large one. The backlog,
 not this table, says what matters most.
 
-**Headless ([RFC-0052](https://github.com/storytold/craft-contrib/blob/main/rfcs/0052-headless-reach.md)): 1 yes, 0 no (window 0, os 0, engine-gap 0), 0 partial, 347 unknown.**
-The **Headless** column at the end of each table says whether `anicraft-cli` and its MCP server (`anicraft-cli mcp`) can do the feature without the desktop window. An empty cell is `unknown`, the starting value. A row can be `yes` only when it cites a command id from the registry the CLI and the MCP server load (see the [command reference](guide/reference/commands.md)); no row is marked `yes` yet (a few rows already cite ids, such as `align.match_width`, and can be checked first), and `yes` is never written without one. A checked row that isn't reachable says `no (<reach>)` or `partial (<reach>)`, where the reach is `window` (needs the desktop window, a dialog or the pointer), `os` (needs an OS or online service the engine doesn't wrap) or `engine-gap` (could be a command, isn't one yet). A `partial` row's notes also say which part a headless client can do. Update the counts here when you mark rows.
+**Headless ([RFC-0052](https://github.com/storytold/craft-contrib/blob/main/rfcs/0052-headless-reach.md)): 6 yes, 0 no (window 0, os 0, engine-gap 0), 0 partial, 342 unknown.**
+The **Headless** column at the end of each table says whether `anicraft-cli` and its MCP server (`anicraft-cli mcp`) can do the feature without the desktop window. An empty cell is `unknown`, the starting value. A row can be `yes` only when it cites a command id from the registry the CLI and the MCP server load (see the [command reference](guide/reference/commands.md)); a few rows are marked `yes` (others already cite ids, such as `align.match_width`, and can be checked next), and `yes` is never written without one. A checked row that isn't reachable says `no (<reach>)` or `partial (<reach>)`, where the reach is `window` (needs the desktop window, a dialog or the pointer), `os` (needs an OS or online service the engine doesn't wrap) or `engine-gap` (could be a command, isn't one yet). A `partial` row's notes also say which part a headless client can do. Update the counts here when you mark rows.
 
 ## Workspace and panels
 
@@ -105,16 +105,16 @@ The **Headless** column at the end of each table says whether `anicraft-cli` and
 |---|---|---|---|
 | Selection | **partial** | Raw shapes, objects, marquee, bend an edge, move a corner ([ADR 0041](adr/0041-selection-tool-on-raw-drawings.md), [ADR 0044](adr/0044-selection-across-layers.md)). A marquee takes the instances and objects it touches, and View › Hide Edges hides the selection's marks ([ADR 0134](adr/0134-outside-parity-batch-zoom-outlines-and-egui-0-37.md)). Missing: a preference for the marquee to take only what it surrounds; the first-use hint about fills and outlines (P-017). |
 | Subselection | **done** | [ADR 0042](adr/0042-subselection-and-merging-everywhere.md), [ADR 0045](adr/0045-raw-points-and-raw-shapes-inside-symbols.md). Alt-drag an anchor pulls out mirrored curve handles ([#615](https://github.com/storytold/anicraft/issues/615)). |
-| Free Transform | **partial** | Scale, skew, rotate, the transformation point, a box that turns with the object ([ADR 0111](adr/0111-the-transformation-point-a-turning-box-and-layer-opacity.md)), Envelope ([ADR 0080](adr/0080-drawing-parity-leftovers.md)). Missing: Distort. Open bug: rotation on Windows and FreeBSD ([#479](https://github.com/storytold/anicraft/issues/479)), not reproduced on Windows 10 (P-005). |
+| Free Transform | **partial** | Scale, skew, rotate, the transformation point, a box that turns with the object ([ADR 0111](adr/0111-the-transformation-point-a-turning-box-and-layer-opacity.md)), Envelope ([ADR 0080](adr/0080-drawing-parity-leftovers.md)), Distort ([ADR 0142](adr/0142-distort-primitives-and-the-magic-wand.md)). Open bug: rotation on Windows and FreeBSD ([#479](https://github.com/storytold/anicraft/issues/479)), not reproduced on Windows 10 (P-005). |
 | Gradient Transform | **done** | Gradient and bitmap fills, Lock Fill. |
 | Lasso | **done** | Freehand loop selection ([#515](https://github.com/storytold/anicraft/issues/515)); cuts raw shapes and selects objects wholly inside (`raw.select_area`, [ADR 0136](adr/0136-the-third-issue-batch-what-merged-what-is-held.md)). |
-| Polygon (lasso) | **missing** | P-018. |
-| Magic Wand | **missing** | P-018. |
+| Polygon (lasso) | **done** | A mode of the Lasso (its options): click corners, double-click, Enter or the first corner closes ([#531](https://github.com/storytold/anicraft/issues/531), [ADR 0142](adr/0142-distort-primitives-and-the-magic-wand.md)). The corners go to the Lasso's command, `raw.select_area`. | yes |
+| Magic Wand | **done** | A mode of the Lasso: a click selects the joined area of near colour in a broken-apart bitmap, cut along its edge, with Threshold and Smoothing (`raw.select_wand`, [#538](https://github.com/storytold/anicraft/issues/538), [ADR 0142](adr/0142-distort-primitives-and-the-magic-wand.md)). Bitmaps up to 4096 × 4096; a very ragged edge is evened out and says so, or is refused. | yes |
 | Pen, with Add, Delete and Convert Anchor Point | **done** | [ADR 0115](adr/0115-pen-parity-and-keep-area-tweens.md). Add, delete and convert are gestures of the Pen and Subselection, not tools of their own. |
 | Text | **partial** | See Text. Typing happens in a field beside the stage, not in the block itself (P-019; [#303](https://github.com/storytold/anicraft/issues/303)). |
 | Line | **done** | |
-| Rectangle and Oval | **done** | Corner radius; the oval's start and end angle and inner radius are missing (P-020). |
-| Rectangle Primitive and Oval Primitive | **missing** | Shapes whose corners and angles stay editable after drawing (P-020). |
+| Rectangle and Oval | **done** | Corner radius. The oval's start and end angle and inner radius are the Oval Primitive's. |
+| Rectangle Primitive and Oval Primitive | **partial** | Tools whose shapes keep each corner's radius, and the oval's start angle, end angle, inner radius and Close path, editable in Properties (`draw.rect_primitive`, `draw.oval_primitive`, `modify.primitive`; [#555](https://github.com/storytold/anicraft/issues/555), [#638](https://github.com/storytold/anicraft/issues/638), [ADR 0142](adr/0142-distort-primitives-and-the-magic-wand.md)). Missing: handles on the stage for the radius and angles, and primitives read from Animate files, which open as ordinary shapes (P-020). | yes |
 | PolyStar | **done** | [ADR 0080](adr/0080-drawing-parity-leftovers.md). |
 | Pencil | **done** | Straighten, Smooth and Ink. |
 | Classic Brush | **done** | Tips, pressure, five paint modes ([ADR 0033](adr/0033-brush-tool.md), [ADR 0080](adr/0080-drawing-parity-leftovers.md)). |
@@ -152,9 +152,9 @@ The **Headless** column at the end of each table says whether `anicraft-cli` and
 | Match Size, Space evenly | **done** | `align.match_width`, `align.match_height`, `align.match_size`, `align.space_h`, `align.space_v` (#566). |
 | Transform: rotate 90°, flip, remove transform, scale and rotate by numbers | **done** | |
 | Envelope | **done** | [ADR 0080](adr/0080-drawing-parity-leftovers.md). Shapes and drawing objects only. |
-| Distort | **missing** | P-020. |
+| Distort | **done** | Modify › Transform › Distort: a frame with corner and side handles, Shift tapers (`modify.distort`, `modify.distort_move`, [ADR 0142](adr/0142-distort-primitives-and-the-magic-wand.md)). Shapes and drawing objects only. A gradient or bitmap fill follows a frame with parallel sides exactly; under any other it stays where it was and the status bar says so. | yes |
 | Modify › Shape: Convert Lines to Fills, Expand Fill, Soften Fill Edges | **done** | [ADR 0109](adr/0109-shape-commands-picker-eyedropper-and-transformation-origins.md). Properties repeats Convert Lines to Fills at the top of a shape's rows; with only a fill selected the button is unavailable. |
-| Modify › Shape: Smooth, Straighten, Advanced Smooth, Optimize | **partial** | Smooth, Straighten and Optimize Curves (`modify.smooth`, `modify.straighten`, `modify.optimize`, [#510](https://github.com/storytold/anicraft/issues/510)); Optimize says in the status bar how many curves it removed. Missing: the Advanced Smooth and Advanced Straighten dialogs (P-020). |
+| Modify › Shape: Smooth, Straighten, Advanced Smooth, Optimize | **done** | Smooth, Straighten and Optimize Curves (`modify.smooth`, `modify.straighten`, `modify.optimize`, [#510](https://github.com/storytold/anicraft/issues/510)); Optimize says in the status bar how many curves it removed. Advanced Smooth (smooth angle below and above, strength) and Advanced Straighten are dialogs over the same commands (`modify.smooth {below, above, strength}`, [ADR 0142](adr/0142-distort-primitives-and-the-magic-wand.md)); they have no live preview. | yes |
 | Stroke styles: solid, dashed, dotted; caps, joins, miter | **done** | [ADR 0046](adr/0046-stroke-caps-joins-and-dashes.md). |
 | Stroke styles: ragged, stipple, hatched | **missing** in authoring | They import from Animate files as solid lines and the report says so† (P-032). |
 | Stroke scale modes and hairlines | **partial** | Hairlines are drawn in outline view only. Missing: Normal, Horizontal, Vertical, None scaling and the hairline style (P-032). |
