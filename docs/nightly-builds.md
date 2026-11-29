@@ -43,6 +43,11 @@ it (no symlinked `Recovery`); and it is refused when `ANICRAFT_RECOVERY_DIR`,
 `ANICRAFT_PLUGINS` is inherited, or when a native build inherits another app's `FLATPAK_ID`
 (the Nightly Flatpak itself is allowed, and its profile must stay in its own home).
 
+Profiles using the shared nightly storage validator require real directories for saved data. Existing
+profiles with linked entries, even links within the same profile, need to be migrated to ordinary
+files and folders before reopening. Direct-launch profile selection is part of the coordinated
+nightly rollout rather than a change to stable settings placement.
+
 No single-instance socket exists in AniCraft (a second launch is a second window); the control
 port's `control.json` is not written either, because Nightly never opens the control port.
 

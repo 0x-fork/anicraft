@@ -192,6 +192,28 @@ mod tests {
         ));
     }
 
+    #[test]
+    fn nightly_profile_reopens_with_preferences_and_an_unclean_session() {
+        let tmp = TempDir::new("saved-state");
+        let spec = app_profile_spec();
+        let profile = tmp.path().join("nightly-profile");
+        let root = craft_nightly::validate_and_prepare_root(&profile, &spec).unwrap();
+        let preferences = br#"{"recent_files":[]}"#;
+        std::fs::write(root.join("prefs.json"), preferences).unwrap();
+        std::fs::create_dir(root.join("Recovery")).unwrap();
+        let first = crate::nightly_session::Session::begin(Some(&root), "nightly-first", None).unwrap().unwrap();
+        assert!(!first.previous_unclean());
+        drop(first);
+
+        let reopened = craft_nightly::validate_and_prepare_root(&profile, &spec).unwrap();
+        assert_eq!(reopened, root);
+        assert_eq!(std::fs::read(reopened.join("prefs.json")).unwrap(), preferences);
+        assert!(reopened.join("Recovery").is_dir());
+        let second = crate::nightly_session::Session::begin(Some(&reopened), "nightly-second", None).unwrap().unwrap();
+        assert!(second.previous_unclean());
+        second.complete().unwrap();
+    }
+
     #[cfg(unix)]
     #[test]
     fn validate_and_prepare_root_rejects_symlinks_inside_profile() {
