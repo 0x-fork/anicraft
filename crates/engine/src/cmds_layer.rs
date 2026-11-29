@@ -54,7 +54,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Layer Properties",
             "Modify/Timeline",
             None,
-            "{layer? | layers?: [ids] (default: every layer selected in the layer list), name? (one layer only), type?: normal|mask|masked|guide|guided, mask?: coverage|alpha|luminance (a mask layer's mask type), color?, outline?: bool (view as outlines), height?: 100|200|300, opacity?: 0..100 (percent), visible?, locked?, onion?} sets several at once, on every one of the layers, as one undo step; answers with the first layer's properties and `layers`, the layers set. A layer's effects are layer.set_effects",
+            "{layer? | layers?: [ids] (default: every layer selected in the layer list), name? (one layer only), type?: normal|mask|masked|guide|guided, mask?: coverage|alpha|luminance (a mask layer's mask type), color?, outline?: bool (view as outlines), height?: 100|200|300, opacity?: 0..100 (percent), visible?, locked?, onion?} sets several at once, on every one of the layers, as one undo step; answers with the layer's properties (several layers: the first one's, and `layers`, the layers set). A layer's effects are layer.set_effects",
             true,
             set_properties,
         ),
@@ -229,7 +229,10 @@ fn set_properties(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let first = ids.first().copied().ok_or_else(|| EngineError::State("no layer to set".into()))?;
     let mut out = properties(s, first)?;
-    out["layers"] = json!(ids.iter().map(|l| l.0).collect::<Vec<_>>());
+    // One layer answers as it always has; several also say which were set.
+    if several {
+        out["layers"] = json!(ids.iter().map(|l| l.0).collect::<Vec<_>>());
+    }
     Ok(out)
 }
 

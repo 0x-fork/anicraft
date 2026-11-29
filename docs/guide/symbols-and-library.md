@@ -134,7 +134,7 @@ instance starts on has a heavier border and a filled caption.
 * **All frames** or **Keyframes only**: a symbol drawn with one pose per keyframe shows one
   picture per pose with Keyframes only. A dot marks the frames where a keyframe starts, and a
   frame's label shows beside its number.
-* **Pictures** or **List**, and **Size** for the pictures.
+* **Pictures** or **List**, and a slider for the size of the pictures.
 * **Pin** keeps the panel on this symbol when you select something else. A pick then goes to
   that symbol's instance at the playhead.
 

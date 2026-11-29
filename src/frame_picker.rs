@@ -242,6 +242,9 @@ pub fn panel(app: &mut App, ui: &mut egui::Ui) {
             .on_hover_text(tr!("Single frame holds the chosen frame; Loop and Play once play on from it"))
             .set_name(tr!("Looping of the selected instance"));
         }
+    });
+    // (A row of its own: it fits the narrowest dock.)
+    ui.horizontal_wrapped(|ui| {
         crate::theme::checkbox(ui, &mut app.frame_picker.create_keyframe, tr!("Create keyframe")).on_hover_text(tr!("A pick makes a keyframe at the playhead first, so the frames before keep what they showed (lip-sync, pose to pose)"));
     });
 
@@ -269,7 +272,8 @@ pub fn panel(app: &mut App, ui: &mut egui::Ui) {
     });
     if app.frame_picker.view == View::Thumbnails {
         ui.horizontal(|ui| {
-            ui.label(tr!("Size"));
+            // The bar gives way to its number in a narrow dock.
+            ui.spacing_mut().slider_width = (ui.available_width() - 96.0).clamp(24.0, 140.0);
             a11y::slider(ui, &mut app.frame_picker.size, SIZE, tr!("Picture size"), a11y::SliderLook { suffix: " px", max_decimals: Some(0), ..Default::default() }).on_hover_text(tr!("Smaller pictures fit more frames in view"));
         });
     }
