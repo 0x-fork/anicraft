@@ -74,8 +74,7 @@ the changelog.
 | P-023 | Motion tweens from Animate files come in as motion tweens, with curves, eases and paths ([#659](https://github.com/storytold/anicraft/issues/659)) | Import, tweens | L | | xfl |
 | P-024 | Tools panel: tools grouped under one button with a flyout, a panel that reflows as it widens ([#198](https://github.com/storytold/anicraft/issues/198)), tool keys as the reference app's ([#246](https://github.com/storytold/anicraft/issues/246), [#168](https://github.com/storytold/anicraft/issues/168)) | Workspace | M | | shell |
 | P-025 | Colour: live preview on the artwork while pointing at a swatch ([#436](https://github.com/storytold/anicraft/issues/436)), swatches whose uses follow a change | Colour | S, M | | shell |
-| P-026 | Frame Picker panel for a graphic's frame ([#452](https://github.com/storytold/anicraft/issues/452), [#656](https://github.com/storytold/anicraft/issues/656); a first version is in outside PR [#619](https://github.com/storytold/anicraft/issues/619)). Done: Previous and Next Keyframe ([#51](https://github.com/storytold/anicraft/issues/51)) | Workspace | M | | shell |
-| P-027 | Effects on a layer and on a frame: colour effect, blend mode and filters, in Properties, Layer Properties for several layers, every export, and from Animate files ([#464](https://github.com/storytold/anicraft/issues/464), [#60](https://github.com/storytold/anicraft/issues/60)) | Layers, filters | L, ADR | | doc |
+| P-027 | Effects on a layer and on a keyframe, what is left ([ADR 0141](adr/0141-effects-on-a-layer-and-a-keyframe-and-the-frame-picker.md) did the model, evaluation, commands, Properties, Layer Properties for several layers and every export): reading them from Animate files, which needs a corpus file that has them (none does); a mark on the timeline for a layer or span with effects; a folder's effects on the layers in it; a keyframe's effects as curves in the Motion Editor ([#464](https://github.com/storytold/anicraft/issues/464), [#60](https://github.com/storytold/anicraft/issues/60)) | Layers, filters | M | | doc |
 | P-028 | The Brush feels right: raw pressure-sensitive ink (outside PR [#336](https://github.com/storytold/anicraft/issues/336), [#287](https://github.com/storytold/anicraft/issues/287)); art and pattern brushes, and a brush with a stabiliser ([#631](https://github.com/storytold/anicraft/issues/631)), later | Tools | M | P-003 | stage |
 | P-029 | Stage view: turn the view (the Rotation tool), spring-loaded zoom, Time Scrub (from outside PR [#394](https://github.com/storytold/anicraft/issues/394)) | Workspace, tools | S each | [#394](https://github.com/storytold/anicraft/issues/394) split | stage |
 | P-030 | Snapping leftovers: Snap Align, Edit Snapping, units other than pixels, a movable ruler origin, shape recognition ([#44](https://github.com/storytold/anicraft/issues/44)) | Drawing model | M | | stage |
@@ -232,17 +231,16 @@ As of 2026-11-24 (46 open); the rows from [#634](https://github.com/storytold/an
 | [#661](https://github.com/storytold/anicraft/issues/661) | A genuine Flash 8 file as a committed fixture | (P-039, done) | **merged** | Merged with its commit. The file passes fixture rule 3 of `standards/clean-room.md`: its maker drew it in their own copy of Flash 8 and wrote that it is MIT licensed (on `standards/licences.md`); the bytes are the attachment's (sha256 checked again here), with no sound, bitmaps, fonts, paths or names in them. Left out, as the PR says: the maker's XFL copies and exported frames, whose licence was not stated. |
 | [#627](https://github.com/storytold/anicraft/issues/627) | The Hebrew interface and right-to-left layout | P-034 | **planned** | We want it, and its bidi through `craft-text` and its logical names for screen readers are the right parts. Not ready: it puts strings into visual order before egui sees them, and only where `theme::text` is used, so about 340 tooltips, 120 plain buttons and most painted text would read backwards beside text that reads right; a button labelled through `theme::text` gets the reversed string as its accessible name; a long label loses its start, not its end, when it is cut; text fields are untouched; only form rows, section headers and the menu bar mirror. It also reformats code it does not change, and declares Hebrew to macOS before a catalog exists (storytold/craft-i18n has no `he/anicraft.tsv`). Needs: one place every drawn string passes through (or egui's own bidi, which [localisation.md](localisation.md) waits for), a right-to-left pseudo-locale so the whole window can be screenshot and checked without a catalog, a list of what mirrors and what does not (the timeline and the stage should not), and an ADR. |
 | [#660](https://github.com/storytold/anicraft/issues/660) | Arrays of a symbol (line, grid, circle, spiral) that can become timeline animation | P-061 | **held** | Beyond parity: the reference app has no array panel, so whether AniCraft gets one is a product decision for the person, as with [#445](https://github.com/storytold/anicraft/issues/445). It is also not ready by its own account: playing an ordinary filtered motion tween shows two frames at once across stage tiles, which `main` does not do, and the cause is not found. 15,800 lines in 71 files, with changes to the stage tiles, the GPU renderer, recovery and motion-tween evaluation that every document passes through; those would each need to be a PR of their own, measured, before a panel is built on them. |
-| [#619](https://github.com/storytold/anicraft/issues/619) | A suite of some twenty features in one commit | P-026 and others | **planned, in parts** | One commit of 16,000 lines in 132 files, 212 commits behind `main`, can't be reviewed or merged whole, and its features share model changes (new fields on elements, shapes, strokes, keyframes and documents) that tie them together. Taken now, by hand, with the author credited: Previous and Next Keyframe (P-026, [#51](https://github.com/storytold/anicraft/issues/51)). Each of the rest is welcome as a PR of its own, and what each needs is in the list under this table. |
+| [#619](https://github.com/storytold/anicraft/issues/619) | A suite of some twenty features in one commit | P-027 and others | **planned, in parts** | One commit of 16,000 lines in 132 files, 212 commits behind `main`, can't be reviewed or merged whole, and its features share model changes (new fields on elements, shapes, strokes, keyframes and documents) that tie them together. Taken, by hand, with the author credited: Previous and Next Keyframe ([#51](https://github.com/storytold/anicraft/issues/51)), and the Frame Picker panel and effects on a layer and a keyframe, rebuilt with what the list under this table asks for ([ADR 0141](adr/0141-effects-on-a-layer-and-a-keyframe-and-the-frame-picker.md)). Each of the rest is welcome as a PR of its own, and what each needs is in the list under this table. |
 
 What each part of [#619](https://github.com/storytold/anicraft/issues/619) needs, read against
 `main` on 2026-11-28 (nothing here was built: the commit no longer applies):
 
 * **Previous and Next Keyframe (P-026):** taken.
-* **Frame Picker panel (P-026):** wanted. `frame_picker.frames` walks every frame of the symbol
-  (up to 100,000) and answers with all of them, so it needs a bound; `frame_picker.pick` repeats
-  `element.set_loop` and should be that command with a keyframe option; the panel recomputes
-  its frames on every repaint, has raw sizes and no arrow-key path through its grid, and builds
-  an element with a field (`transform_3d`) that only the 3D part of the same commit adds.
+* **Frame Picker panel (P-026):** taken, rebuilt ([ADR 0141](adr/0141-effects-on-a-layer-and-a-keyframe-and-the-frame-picker.md)):
+  the list is `library.symbol_frames`, a page at a time; the pick is `element.set_loop` with a
+  `keyframe` option; the panel lists again only when something changed, and the arrow keys
+  move focus through its frames.
 * **Twelve mouth shapes (P-054):** not as it is. [ADR 0114](adr/0114-audio-to-keyframes-and-lip-sync.md)
   keeps five shapes because telling `d`, `l` and `r` apart needs recognition we don't have; the
   thresholds here are met by the synthetic tones of their own test, which would show artists a
@@ -261,10 +259,11 @@ What each part of [#619](https://github.com/storytold/anicraft/issues/619) needs
   (bounded, defaulted, sanitised). Split loses the part before the cut on a repeating sound and
   leaves a looping one whole; the HTML export plays the untrimmed sound; the trim handles and
   the read from Animate files are not there.
-* **Effects on a layer and on a keyframe (P-027):** wanted, and evaluation is the shape the
-  status section below asks for. The HTML export drops them, nothing is read from Animate
-  files, the dialog adds filters it can't edit, and it needs its ADR. Filters on graphic symbols
-  reverse [ADR 0091](adr/0091-filters-second-slice.md) and are a decision of their own.
+* **Effects on a layer and on a keyframe (P-027):** taken, rebuilt
+  ([ADR 0141](adr/0141-effects-on-a-layer-and-a-keyframe-and-the-frame-picker.md)): the HTML
+  export carries them, and they are edited in Properties with the instance's own rows. Left in
+  P-027: Animate files (no corpus file has them). Filters on graphic symbols were not taken:
+  [ADR 0091](adr/0091-filter-presets-order-on-off-and-tweens.md) stands.
 * **Swatches whose uses follow a change (P-025):** not this design. Every shape keeps a copy of
   the paint and a tag, and an edit rewrites the document; the Paint Bucket changes a fill
   without clearing its tag, so the next swatch edit undoes the artist's colour. It needs an ADR
@@ -311,8 +310,8 @@ can close; the lead closes issues, not this page.
 | [#502](https://github.com/storytold/anicraft/issues/502) | Split Audio and trim handles | P-022 |
 | [#198](https://github.com/storytold/anicraft/issues/198), [#168](https://github.com/storytold/anicraft/issues/168) | Tools panel that cascades; closer to the reference app's interface | P-024 |
 | [#436](https://github.com/storytold/anicraft/issues/436), [#199](https://github.com/storytold/anicraft/issues/199) | Live colour preview; a palette on the squares (the palette is delivered) | P-025 |
-| [#452](https://github.com/storytold/anicraft/issues/452), [#51](https://github.com/storytold/anicraft/issues/51) | Frame Picker; keyframe navigation ([#51](https://github.com/storytold/anicraft/issues/51) is delivered: Control › Previous Keyframe and Next Keyframe) | P-026 |
-| [#464](https://github.com/storytold/anicraft/issues/464), [#60](https://github.com/storytold/anicraft/issues/60) | Layer properties and layer effects | P-027 |
+| [#452](https://github.com/storytold/anicraft/issues/452), [#51](https://github.com/storytold/anicraft/issues/51) | Frame Picker; keyframe navigation | Delivered: Window › Frame Picker, and Control › Previous Keyframe and Next Keyframe |
+| [#464](https://github.com/storytold/anicraft/issues/464), [#60](https://github.com/storytold/anicraft/issues/60) | Layer properties and layer effects | Delivered: Properties › Layer effects, for the whole layer or a keyframe (blur, glow, drop shadow and the other filters, a colour effect, a blend mode; a tween carries a keyframe's to the next). Reading them from Animate files is left in P-027 |
 | [#287](https://github.com/storytold/anicraft/issues/287), [#290](https://github.com/storytold/anicraft/issues/290) | Paintbrush response; tablet pressure | P-028, P-014 |
 | [#44](https://github.com/storytold/anicraft/issues/44), [#120](https://github.com/storytold/anicraft/issues/120) | Grid and snapping details ([#120](https://github.com/storytold/anicraft/issues/120), line snapping, is delivered by [ADR 0045](adr/0045-raw-points-and-raw-shapes-inside-symbols.md)) | P-030 |
 | [#3](https://github.com/storytold/anicraft/issues/3), [#293](https://github.com/storytold/anicraft/issues/293) | ActionScript; older versions of it | P-031 |
@@ -351,7 +350,7 @@ can close; the lead closes issues, not this page.
 | [#642](https://github.com/storytold/anicraft/issues/642), [#630](https://github.com/storytold/anicraft/issues/630), [#657](https://github.com/storytold/anicraft/issues/657) | Moving the transformation point; the Gradient Transform tool; lip sync on a graphic symbol | delivered before these were filed ([ADR 0111](adr/0111-the-transformation-point-a-turning-box-and-layer-opacity.md), the Gradient Transform tool (F), [ADR 0114](adr/0114-audio-to-keyframes-and-lip-sync.md)): each needs a reply saying where it is |
 | [#631](https://github.com/storytold/anicraft/issues/631) | A brush with a stabiliser | P-028 |
 | [#647](https://github.com/storytold/anicraft/issues/647), [#646](https://github.com/storytold/anicraft/issues/646) | More stroke styles, stroke hinting; dash spacing | P-032 |
-| [#656](https://github.com/storytold/anicraft/issues/656) | Frame Picker | P-026 |
+| [#656](https://github.com/storytold/anicraft/issues/656) | Frame Picker | Delivered: Window › Frame Picker |
 | [#659](https://github.com/storytold/anicraft/issues/659) | Motion tweens from Animate files | P-023 |
 | [#677](https://github.com/storytold/anicraft/issues/677) | Android | P-059 |
 | [#148](https://github.com/storytold/anicraft/issues/148) | Puppets driven by a camera and microphone | declined as a feature of this app: it is another product. Lip sync is delivered ([ADR 0114](adr/0114-audio-to-keyframes-and-lip-sync.md)) |
@@ -425,15 +424,7 @@ each a candidate with its design:
   document or undo: a session-level *preview override* (which paint of which elements, or the
   stage colour) applied where the display list is built, set by the picker each frame and
   dropped when the pointer leaves; a click commits through the usual command.
-* **A Frame Picker panel (#452, P-026).** A dockable panel for the selected graphic instance: its
-  symbol's frames as a list or thumbnails (rendered by the oracle through the thumbnail cache),
-  a click sets the instance's first frame (`element.set_loop`), with *Create Keyframe* (insert a
-  keyframe at the playhead first, for lip-sync), the loop mode, a size slider and a pin.
-* **Layer-wide colour effect, blend and filters (#464, P-027).** Properties › Frame already has the
-  label, sound, actions and tween of the frame, and Layer Properties has opacity (ADR 0111).
-  Missing is an effect on the whole layer across the timeline: `Layer.color`, `Layer.blend` and
-  `Layer.filters`, applied in `evaluate` as a group around the layer's items (as layer opacity
-  is), with the same three sections in Properties and in XFL import. Needs an ADR.
+
 * **Squash and stretch for bones (#503, P-042).** A per-bone option: when IK or a pose changes a
   bone's length, scale what it carries along the bone and by the inverse across it (area kept),
   with a strength per bone; a function of the pose in `evaluate`, in the bones ADRs' model.
