@@ -23,6 +23,8 @@ Animator and Designer, plus your own saved workspaces and Reset.
 | Properties | Properties on the right (**Window › Properties**). |
 | Library | The Library on the right (**Window › Library**). |
 | Motion Editor | A tab beside the timeline (**Window › Motion Editor**). |
+| Frame Picker | **Window › Frame Picker**: pictures of a graphic's frames; click one to start the instance on it, with Create keyframe, looping, keyframes only and a pin. |
+| Layer effects (colour effect, blend, filters on a frame) | Properties › **Layer effects**, for the whole layer or the keyframe at the playhead. Effects in an Animate file aren't read yet. |
 | Actions (**F9**) | The Actions panel, same key (**Window › Actions**). |
 | Movie Explorer (**Alt+F3**) | Same key; a tab next to the Library (**Window › Movie Explorer**). |
 | Output | The Output panel inside Test Movie, and **Window › Output**, which keeps the last run's lines. |

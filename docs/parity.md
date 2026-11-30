@@ -31,7 +31,7 @@ AniCraft is an independent, open-source project, and is not affiliated with or e
 
 | Area | Done (ours included) | Partial | Missing | Won't do |
 |---|---|---|---|---|
-| Workspace and panels | 23 | 5 | 4 | 2 |
+| Workspace and panels | 24 | 5 | 3 | 2 |
 | Tools | 20 | 7 | 6 | 1 |
 | Drawing model | 17 | 4 | 2 | 0 |
 | Colour | 8 | 1 | 2 | 2 |
@@ -41,8 +41,8 @@ AniCraft is an independent, open-source project, and is not affiliated with or e
 | Tweens and the Motion Editor | 12 | 2 | 4 | 0 |
 | Bones and rigging | 8 | 2 | 3 | 0 |
 | Camera | 5 | 1 | 0 | 0 |
-| Layers | 11 | 1 | 2 | 0 |
-| Filters and blends | 6 | 1 | 1 | 0 |
+| Layers | 11 | 2 | 1 | 0 |
+| Filters and blends | 7 | 1 | 0 | 0 |
 | Sound | 12 | 3 | 2 | 0 |
 | Video | 2 | 2 | 2 | 2 |
 | Interactivity and scripting | 6 | 4 | 5 | 3 |
@@ -52,7 +52,7 @@ AniCraft is an independent, open-source project, and is not affiliated with or e
 | Accessibility | 4 | 2 | 1 | 0 |
 | Preferences and shortcuts | 6 | 2 | 0 | 1 |
 | Automation | 4 | 2 | 1 | 1 |
-| **All** | **209** | **55** | **57** | **27** |
+| **All** | **211** | **56** | **54** | **27** |
 
 The counts are of the rows below, so they weigh a small feature like a large one. The backlog,
 not this table, says what matters most.
@@ -85,7 +85,7 @@ The **Headless** column at the end of each table says whether `anicraft-cli` and
 | Motion Editor panel | **done** | See Tweens. |
 | Layer Depth panel | **done** | [ADR 0082](adr/0082-camera-depth-attaching-and-colour.md). |
 | Brush Library panel | **done** | [ADR 0068](adr/0068-brush-library-pressure-curves-and-the-paint-brush.md). |
-| Frame Picker panel | **missing** | P-026 ([#452](https://github.com/storytold/anicraft/issues/452)). |
+| Frame Picker panel | **done** | Window › Frame Picker ([ADR 0141](adr/0141-effects-on-a-layer-and-a-keyframe-and-the-frame-picker.md); [#452](https://github.com/storytold/anicraft/issues/452), [#656](https://github.com/storytold/anicraft/issues/656)): pictures or a list, all frames or keyframes only, labels, Create Keyframe, looping, a size slider, a pin. One panel at a time. | yes: `library.symbol_frames` lists the frames, `element.set_loop` picks one |
 | Motion Presets panel | **missing** | P-041. |
 | Components and Component Parameters panels | **won't do** | They hold a ready-made widget set for a retired runtime. Buttons, text fields and plug-ins cover the use; see Interactivity. |
 | Code Snippets panel | **missing** | P-051. The Actions panel's list of simple actions covers the commonest snippets. |
@@ -327,13 +327,13 @@ The **Headless** column at the end of each table says whether `anicraft-cli` and
 | Mask and masked layers | **done** | A new mask is locked, as in the reference app, so its edge in the layer colour shows only while it is unlocked for editing ([#429](https://github.com/storytold/anicraft/issues/429), [ADR 0131](adr/0131-layer-selection-the-ruler-and-new-masks.md)). |
 | Soft masks (alpha, luminance) | **ours** | [ADR 0070](adr/0070-soft-masks-and-text-on-a-path.md). |
 | Guide and motion guide layers | **done** | |
-| Layer Properties dialog | **done** | [ADR 0061](adr/0061-timeline-polish.md). One layer at a time (P-027; [#464](https://github.com/storytold/anicraft/issues/464)). |
-| Selecting several layers; acting on them together | **partial** | Ctrl-click, Shift-click and Shift+Up/Down select; drag, Delete Layer and New Folder act on them all ([#512](https://github.com/storytold/anicraft/issues/512), [ADR 0131](adr/0131-layer-selection-the-ruler-and-new-masks.md)). Missing: the row toggles and Move Layer Up and Down on several layers, Layer Properties for several (P-027). |
+| Layer Properties dialog | **done** | [ADR 0061](adr/0061-timeline-polish.md). For one layer or every selected one ([ADR 0141](adr/0141-effects-on-a-layer-and-a-keyframe-and-the-frame-picker.md)). | yes: `layer.set_properties` |
+| Selecting several layers; acting on them together | **partial** | Ctrl-click, Shift-click and Shift+Up/Down select; drag, Delete Layer and New Folder act on them all ([#512](https://github.com/storytold/anicraft/issues/512), [ADR 0131](adr/0131-layer-selection-the-ruler-and-new-masks.md)). Layer Properties and layer effects act on them all too. Missing: the row toggles and Move Layer Up and Down on several layers. |
 | Layer colour, layer height | **done** | |
 | Layer opacity | **done** | [ADR 0111](adr/0111-the-transformation-point-a-turning-box-and-layer-opacity.md). It shows in exports; an authoring-only transparency is missing. |
 | Layer parenting | **done** | [ADR 0113](adr/0113-layer-parenting.md). |
 | Layer depth | **done** | See Camera. |
-| Layer effects: colour effect, blend mode and filters on a layer or a frame | **missing** | P-027 ([#464](https://github.com/storytold/anicraft/issues/464), [#60](https://github.com/storytold/anicraft/issues/60)). |
+| Layer effects: colour effect, blend mode and filters on a layer or a frame | **partial** | Properties › Layer effects, for the whole layer or the keyframe at the playhead; tweened; in every renderer and export ([ADR 0141](adr/0141-effects-on-a-layer-and-a-keyframe-and-the-frame-picker.md); [#464](https://github.com/storytold/anicraft/issues/464), [#60](https://github.com/storytold/anicraft/issues/60)). Missing: reading them from Animate files (no corpus file has them), a mark on the timeline (P-027). | yes: `layer.set_effects`, `timeline.set_frame_effects` |
 | Camera layer, armature layers, sound on a layer | **done** | |
 | Copy, cut, paste and duplicate layers | **missing**? | Not found in the command reference (P-021). |
 
@@ -345,9 +345,9 @@ The **Headless** column at the end of each table says whether `anicraft-cli` and
 | Filter list: reorder, switch off, copy and paste, presets | **done** | [ADR 0091](adr/0091-filter-presets-order-on-off-and-tweens.md). |
 | Filters tweened, and as curves in the Motion Editor | **done** | [ADR 0092](adr/0092-surviving-gpu-failures-and-motion-editor-filter-tracks.md), [ADR 0099](adr/0099-filter-colour-and-stepped-tracks-built-in-presets-and-filters-on-text.md). |
 | Filters on movie clips, buttons and text | **done** | |
-| Filters on graphic symbols, layers and frames | **missing** | P-027. |
+| Filters on graphic symbols, layers and frames | **partial** | On layers and frames ([ADR 0141](adr/0141-effects-on-a-layer-and-a-keyframe-and-the-frame-picker.md)). Not on graphic instances ([ADR 0091](adr/0091-filter-presets-order-on-off-and-tweens.md)): filter the graphic's layer, or make the symbol a movie clip. | yes: `layer.set_effects`, and the `filter.*` commands with `of: layer` or `frame` |
 | Blend modes (the fourteen) on instances | **done** | |
-| Blend modes on a layer or a frame | **partial** | Layer opacity only (P-027). |
+| Blend modes on a layer or a frame | **done** | [ADR 0141](adr/0141-effects-on-a-layer-and-a-keyframe-and-the-frame-picker.md). | yes: `layer.set_effects {blend}`, `timeline.set_frame_effects {blend}` |
 | Filters and blends in every renderer and export | **done** | CPU, GPU, HTML; SVG and Lottie say what they can't carry. |
 
 ## Sound

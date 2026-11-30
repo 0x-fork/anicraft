@@ -519,6 +519,11 @@ pub struct App {
     pub brush_lib: crate::brush_panel::BrushLibraryView,
     /// A filter preset being named in Properties (ADR 0091).
     pub filter_naming: crate::panels::FilterNaming,
+    /// Whose effects Properties › Layer effects edits (ADR 0141): the whole layer's, or the
+    /// keyframe's at the playhead. View state.
+    pub effects_scope: crate::panels::EffectOf,
+    /// The Frame Picker panel's view state (P-026).
+    pub frame_picker: crate::frame_picker::FramePicker,
     pub brush_samples: Vec<(anicraft_engine::geom::Vec2, Option<f32>)>,
     /// Brush strokes drawn but not yet painted: their outlines are being traced on another
     /// thread (ADR 0129). Oldest first.
@@ -784,7 +789,7 @@ pub const VIEW_SHORTCUTS: &[(&str, &str)] = &[
 ];
 
 /// View actions without a default key: they can be given one in the shortcut editor.
-pub const VIEW_UNBOUND: &[&str] = &["view.panel.align", "view.panel.layer_depth", "view.panel.motion_editor"];
+pub const VIEW_UNBOUND: &[&str] = &["view.panel.align", "view.panel.layer_depth", "view.panel.motion_editor", "view.panel.frame_picker"];
 
 impl App {
     /// Show the last update's result once the native window begins drawing.
@@ -917,6 +922,8 @@ impl App {
             brush_clock: 0.0,
             brush_lib: crate::brush_panel::BrushLibraryView::default(),
             filter_naming: Default::default(),
+            effects_scope: crate::panels::EffectOf::Layer,
+            frame_picker: Default::default(),
             brush_samples: Vec::new(),
             ink: Vec::new(),
             pen_pressure: None,
@@ -2064,6 +2071,45 @@ impl App {
             Some("layerprops") => {
                 // Layer Properties (ADR 0061) on the active layer.
                 crate::layer_props::open(self, None);
+            }
+            Some("layerpropsmany") => {
+                // Layer Properties for several layers (P-027): the top three selected, one of
+                // them faded, so its row says "mixed".
+                let ids: Vec<u64> = self.s.timeline().layers.iter().filter(|l| l.kind == anicraft_engine::doc::LayerKind::Normal).take(3).map(|l| l.id.0).collect();
+                if let Some(first) = ids.first() {
+                    self.run("layer.set_opacity", json!({"layer": first, "opacity": 60}));
+                    self.run("layer.select", json!({"layer": first}));
+                }
+                for id in ids.iter().skip(1) {
+                    self.run("layer.select", json!({"layer": id, "add": "toggle"}));
+                }
+                crate::layer_props::open(self, None);
+            }
+            Some("layereffects") => {
+                // Effects on a layer and on a keyframe (ADR 0141): the active layer tinted,
+                // multiplied and glowing, its keyframe at the playhead blurred; Properties
+                // shows the layer's rows.
+                self.run("layer.set_effects", json!({"style": "tint", "tint": "#3366ff", "tint_amount": 35, "blend": "multiply", "filters": [{"type": "glow", "blur_x": 12, "blur_y": 12, "strength": 1.2, "quality": 2, "color": "#ffcc33", "inner": false, "knockout": false}]}));
+                self.run("timeline.set_frame_effects", json!({"filters": [{"type": "blur", "blur_x": 3, "blur_y": 3, "quality": 2}]}));
+                self.run("edit.deselect", json!({}));
+                // Floating inside the editor, tall enough to show the section (this run only).
+                self.dock_view.inside = true;
+                self.dock.move_to(crate::dock::Panel::Properties, crate::dock::Target::Float(Some([900.0, 130.0])));
+                if let Some(f) = self.dock.floating.iter_mut().find(|f| f.tabs.contains(&crate::dock::Panel::Properties)) {
+                    f.size = [360.0, 900.0];
+                }
+                self.run("layer.select", json!({"index": 1}));
+                self.run("layer.set_effects", json!({"style": "brightness", "brightness": 30, "filters": [{"type": "drop_shadow", "blur_x": 8, "blur_y": 8, "strength": 0.8, "quality": 2, "angle": 45, "distance": 10, "color": "#000000", "inner": false, "knockout": false, "hide_object": false}]}));
+                self.dock_changed();
+            }
+            Some("framepicker") => {
+                // The Frame Picker (P-026): a graphic of four mouth shapes, labelled, placed
+                // on the stage and selected, its third frame chosen.
+                crate::frame_picker::sample(self);
+                // Floating inside the editor, so the screenshot shows it (this run only).
+                self.dock_view.inside = true;
+                self.dock.move_to(crate::dock::Panel::FramePicker, crate::dock::Target::Float(Some([760.0, 200.0])));
+                self.dock_changed();
             }
             Some("videoimport") => {
                 // File › Import › Import Video (ADR 0116) with a film described: the two ways

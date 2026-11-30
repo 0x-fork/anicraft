@@ -113,6 +113,12 @@ once, the layer's name, whether it shows and is locked, its type (Normal, Mask, 
 or Guided), its outline colour, outlines, onion skin, opacity and height. **OK** applies
 everything as one undo step; **Cancel** changes nothing.
 
+With **several layers selected** (see [Selecting several layers](#selecting-several-layers))
+the window is for all of them. It shows the first layer's settings and says **mixed** beside a
+row where the layers differ. **OK** sets what you changed in the window on every selected
+layer, and leaves the rows you didn't touch as each layer had them. A name belongs to one
+layer, so the Name field is off.
+
 ### Layer opacity
 
 **Opacity** in Layer Properties sets how strongly a layer shows, from 0 to 100 %. For the usual
@@ -127,7 +133,35 @@ Layer opacity is part of your movie: you see it on the stage, in Test Movie and 
 export. (Animate's *Transparent* layer setting is only a view while you work; to see through
 a layer while tracing without changing the movie, use **View as Outlines** instead.)
 
-Layer Properties works on one layer at a time. Editing several layers at once isn't there yet.
+### Layer effects
+
+A layer can have a **colour effect**, a **blend mode** and **filters** of its own. They apply
+to everything the layer draws, together: a Glow on a layer glows around the layer's whole
+picture, and a blend mode blends that picture with the layers below.
+
+Click the layer, and in Properties open **Layer effects**. **Apply to** chooses how far the
+effects reach:
+
+* **Whole layer**: every frame of the layer.
+* **This keyframe**: only the keyframe at the playhead, for as long as it lasts. With a
+  classic or shape tween on it, the colour effect and the filters change smoothly into the next
+  keyframe's, so a layer can fade, blur or change colour over time. The blend mode stays the
+  first keyframe's.
+
+Both can be set on the same layer: the keyframe's effects apply first and the layer's on top.
+If both have a blend mode, the keyframe's is used.
+
+The rows are the ones an instance has (see [Colour effects](drawing.md#colour-effects) and
+[Filters and blend modes](drawing.md#filters-and-blend-modes)): drag filters to reorder them,
+switch one off with its eye, copy and paste them, and apply presets. **Remove Effects** clears
+all three.
+
+With several layers selected, a change applies to all of them, and a row where they differ says
+**mixed**.
+
+Layer effects are part of your movie: they show on the stage, in Test Movie and in every
+export. (Lottie has no filters, and its export report says so.) Folders, the camera layer, mask
+layers and guide layers take no effects. Effects in an Animate file aren't read yet.
 
 ### Folders
 

@@ -1,6 +1,6 @@
 # Command reference
 
-Everything you can do in AniCraft is a command: the menus, the shortcuts, the command palette (**Ctrl+K**, macOS **⌘K**), `anicraft-cli` and AI assistants over MCP all run the same 421 commands, listed here by menu. The id is what scripts and [working headless](../working-headless.md) use; the parameters are what a command takes as JSON. Commands that change the document are one undo step each. Your own shortcuts (**Help › Keyboard Shortcuts**) replace the defaults shown here; see the [shortcut reference](shortcuts.md).
+Everything you can do in AniCraft is a command: the menus, the shortcuts, the command palette (**Ctrl+K**, macOS **⌘K**), `anicraft-cli` and AI assistants over MCP all run the same 425 commands, listed here by menu. The id is what scripts and [working headless](../working-headless.md) use; the parameters are what a command takes as JSON. Commands that change the document are one undo step each. Your own shortcuts (**Help › Keyboard Shortcuts**) replace the defaults shown here; see the [shortcut reference](shortcuts.md).
 
 This page is generated from the command registry, so it always matches the version of AniCraft it came with.
 
@@ -171,7 +171,7 @@ This page is generated from the command registry, so it always matches the versi
 - **Mask** `layer.toggle_mask` · Modify › Timeline · changes the document
   Parameters: `{layer?} turns the layer into a mask over the layer below, or back into a normal layer. A new mask is locked: unlocked, its edge shows on the stage in the layer colour, to pick and reshape it`
 - **Layer Properties** `layer.set_properties` · Modify › Timeline · changes the document
-  Parameters: `{layer?, name?, type?: normal|mask|masked|guide|guided, mask?: coverage|alpha|luminance (a mask layer's mask type), color?, outline?: bool (view as outlines), height?: 100|200|300, opacity?: 0..100 (percent), visible?, locked?, onion?} sets several at once, as one undo step; answers with the layer's properties`
+  Parameters: ``{layer? | layers?: [ids] (default: every layer selected in the layer list), name? (one layer only), type?: normal|mask|masked|guide|guided, mask?: coverage|alpha|luminance (a mask layer's mask type), color?, outline?: bool (view as outlines), height?: 100|200|300, opacity?: 0..100 (percent), visible?, locked?, onion?} sets several at once, on every one of the layers, as one undo step; answers with the layer's properties (several layers: the first one's, and `layers`, the layers set). A layer's effects are layer.set_effects``
 - **Remove Camera** `camera.remove` · Modify › Timeline · changes the document
   Parameters: `{} (removes the camera layer and its moves; asks first when the camera is animated)`
 - **Remove Parent** `layer.remove_parent` · Modify › Timeline · changes the document
@@ -426,7 +426,13 @@ These commands have no menu item: the panels, the stage and the timeline use the
 - **Mask Type** `layer.set_mask` · changes the document
   Parameters: `{mask: coverage|alpha|luminance, layer?} how a mask layer reveals the layers it masks: coverage (its fills' area), alpha (its artwork's opacity: gradients and faded shapes make soft edges) or luminance (its brightness: white shows, black hides; SVG's mask) (ADR 0070)`
 - **Get Layer Properties** `layer.properties`
-  Parameters: `{layer?} the layer's name, type, mask type (mask layers), colour, outline, height (percent), opacity (percent), visible, locked and onion`
+  Parameters: `{layer?} the layer's name, type, mask type (mask layers), colour, outline, height (percent), opacity (percent), visible, locked, onion, and its effects when it has some (as layer.effects gives them)`
+- **Layer Effects** `layer.set_effects` · changes the document
+  Parameters: `{layer? | layers?: [ids] (default: every layer selected in the layer list), the colour effect as element.set_color_effect takes it (style?, alpha?, brightness?, tint?, tint_amount?, red_multiplier? … alpha_offset?), blend?: normal|layer|darken|multiply|lighten|screen|overlay|hardlight|add|subtract|difference|invert|alpha|erase, filters?: [..] (as element.set_filters takes them; [] removes them), clear?: true (no effects, before anything else given is set)} a colour effect, a blend mode and filters for everything the layer draws, on every frame, in the movie and every export (ADR 0141). Values not given are kept. Only layers that draw artwork take effects: folders, the camera, mask and guide layers are skipped → {layers: [changed], skipped: [ids], effects: the first one's}`
+- **Frame Effects** `timeline.set_frame_effects` · changes the document
+  Parameters: `{layer? | layers?: [ids] (default: every layer selected in the layer list), frame? (default: the playhead), and the values layer.set_effects takes} the same three for the span of the keyframe at the frame, inside the layer's own (ADR 0141): a classic or shape tween carries the colour effect and the filters to the next keyframe's. Layers with no keyframe there are skipped → {layers, skipped, frame: the keyframe's first frame, effects}`
+- **Get Layer Effects** `layer.effects`
+  Parameters: `{layer?, frame? (default: the playhead)} → {layer, takes: whether a layer of this type takes effects, effects: {color, blend, filters} (the layer's), keyframe: the first frame of the keyframe at the frame (null on an empty frame), frame_effects: that keyframe's (as authored), shown: {opacity (percent, with the layer's opacity), blend, filters: how many draw} at the frame}`
 - **Camera** `camera.set` · changes the document
   Parameters: `{x?, y? (camera centre, stage px), dx?, dy? (pan by), zoom? (%, 5–2000), zoom_by? (factor), rotation? (°), rotate_by? (°), reset?: bool, frame?, and the colour effect as element.set_color_effect takes it: style?: none|brightness|tint|advanced, brightness? (%), tint? (#rrggbb), tint_amount? (%), red_multiplier? … blue_offset? (the camera has no opacity: no alpha values)}. On a frame a keyframe holds (no keyframe of its own, no tween) the edit lands on that keyframe, as an edit on the stage does, and the result says so: {keyframe (its frame), note}; insert a keyframe first to key the camera at the frame`
 - **Camera Info** `camera.info`
@@ -594,7 +600,7 @@ These commands have no menu item: the panels, the stage and the timeline use the
 - **Filters** `element.set_filters` · changes the document
   Parameters: `{filters: [{type: blur|drop_shadow|glow|bevel|gradient_glow|gradient_bevel|adjust_color, …values, enabled?: bool (default true; false switches it off, keeping its settings)}]} replaces the selected movie clip and button instances' filters (in order; [] removes them). Bevel: shadow_color, highlight_color, side: inner|outer|full, knockout; gradient filters: stops: [{offset 0..1, color "#rrggbbaa"}] (Gradient Glow's start and Gradient Bevel's middle stay transparent)`
 - **Looping** `element.set_loop` · changes the document
-  Parameters: `{loop?: loop|play_once|single_frame, first_frame?}`
+  Parameters: `{loop?: loop|play_once|single_frame, first_frame? (0-based), keyframe?: true (the change starts at the playhead: a keyframe is made there first when the frame is inside a longer one, as the Frame Picker's Create Keyframe does; a motion tween's span stays whole)} for the selected symbol instances → {instances, keyframe: whether one was made}`
 - **Symbol Type** `symbol.set_kind` · changes the document
   Parameters: `{kind: graphic|movie_clip|button, symbol?: id (default: the symbols of every selected instance)}`
 - **9-Slice Scaling** `symbol.set_scale_grid` · changes the document
@@ -635,6 +641,8 @@ These commands have no menu item: the panels, the stage and the timeline use the
   Parameters: `{bitmap} the selected bitmaps and bitmap-filled shapes show another bitmap: a placed bitmap keeps its transform and top-left corner and takes the new bitmap's size; a bitmap fill keeps its shape and fill transform`
 - **Swap Symbol** `element.swap_symbol` · changes the document
   Parameters: `{symbol} the selected instances show another symbol, keeping their transform, colour effect, blending, filters, looping, actions and instance name`
+- **List Symbol Frames** `library.symbol_frames`
+  Parameters: `{symbol? (default: the selected instance's), from?: first frame to list (0-based, default 0), limit? (default 200, at most 1000; fewer on a timeline with very many layers), keyframes?: true (only frames where a keyframe starts)} → {symbol, name, kind, frames: the timeline's length, list: [{frame, key: whether a keyframe starts there, label?}], next: where the next page starts (null at the end), instance: {id, loop: loop|play_once|single_frame, first_frame, shown: the frame it shows at the playhead} for the selected instance of it (null without one)}. Choose a frame with element.set_loop {first_frame}`
 - **Drop** `draw.drop` · changes the document
   Parameters: `{} the selected raw shapes cut and join the raw shapes they touch (after a move), on each layer`
 - **Float** `draw.float` · changes the document
@@ -708,21 +716,21 @@ These commands have no menu item: the panels, the stage and the timeline use the
 - **Import Brushes** `brush.preset_import`
   Parameters: `{path} adds the brushes in a brush set file to yours (a name you have already gets a number)`
 - **Move Filter** `filter.move` · changes the document
-  Parameters: ``{from, to} moves the filter at index `from` (0 is the first, applied first) to index `to` in the lists of the selected movie clips, buttons and text; the order changes how they draw``
+  Parameters: ``{from, to, of?: selection|layer|frame (default selection; layer: the filters of the layers selected in the layer list, frame: of their keyframes at the playhead, ADR 0141; with them layer? | layers? and frame? as layer.set_effects takes them)} moves the filter at index `from` (0 is the first, applied first) to index `to` in the lists of the selected movie clips, buttons and text; the order changes how they draw``
 - **Enable Filter** `filter.enable` · changes the document
-  Parameters: `{enabled: bool, index? (default: every filter)} switches a filter on or off; a filter switched off keeps its settings and draws nothing`
+  Parameters: `{enabled: bool, index? (default: every filter), of? (as filter.move)} switches a filter on or off; a filter switched off keeps its settings and draws nothing`
 - **Remove Filter** `filter.remove` · changes the document
-  Parameters: `{index? (default: every filter)} removes a filter from the selected movie clips, buttons and text`
+  Parameters: `{index? (default: every filter), of? (as filter.move)} removes a filter from the selected movie clips, buttons and text`
 - **Copy Filters** `filter.copy`
-  Parameters: `{index? (default: every filter)} copies the filters of the selected movie clip, button or text (one, or all), for Paste Filters`
+  Parameters: `{index? (default: every filter), of? (as filter.move: the first such layer's, or its keyframe's)} copies the filters of the selected movie clip, button or text (one, or all), for Paste Filters`
 - **Paste Filters** `filter.paste` · changes the document
-  Parameters: `{replace? (default false: added after their own)} pastes the copied filters onto the selected movie clips, buttons and text`
+  Parameters: `{replace? (default false: added after their own), of? (as filter.move)} pastes the copied filters onto the selected movie clips, buttons and text`
 - **Filter Presets** `filter.preset_list`
   Parameters: `{} → {presets: your filter presets, each a name and its filters; builtin: the built-in ones (ADR 0099), each with its name, filters and whether you have hidden it}`
 - **Save Filter Preset** `filter.preset_save`
-  Parameters: `{name, filters? (a list as element.set_filters takes; default: the selected object's)} saves a filter preset of your own (kept in your preferences; a name you have already is replaced, after asking; a built-in preset's name is refused)`
+  Parameters: `{name, filters? (a list as element.set_filters takes; default: the selected object's, or with of: layer | frame the layer's or its keyframe's)} saves a filter preset of your own (kept in your preferences; a name you have already is replaced, after asking; a built-in preset's name is refused)`
 - **Apply Filter Preset** `filter.preset_apply` · changes the document
-  Parameters: `{name: one of yours, or a built-in one (Soft Shadow, Hard Shadow, Neon Glow, Outline, Emboss, Engrave, Soft Focus, Greyscale)} gives the selected movie clips, buttons and text the preset's filters, replacing theirs (as Animate does)`
+  Parameters: `{name: one of yours, or a built-in one (Soft Shadow, Hard Shadow, Neon Glow, Outline, Emboss, Engrave, Soft Focus, Greyscale), of? (as filter.move)} gives the selected movie clips, buttons and text the preset's filters, replacing theirs (as Animate does)`
 - **Rename Filter Preset** `filter.preset_rename`
   Parameters: `{name, to} (your own presets; the built-in ones keep their names)`
 - **Delete Filter Preset** `filter.preset_delete`

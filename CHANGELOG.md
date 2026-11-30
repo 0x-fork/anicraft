@@ -28,6 +28,24 @@
     reported.
   * On the HTML page a Stream sound that doesn't loop now stops after its repeats, as it does
     everywhere else, instead of looping to the end of its span.
+* **Layer effects and the Frame Picker** (M7, ADR 0141; backlog P-026 and P-027; #464, #60,
+  #452, #656). Both follow first versions by DadStay in outside PR #619, rebuilt.
+  * **A colour effect, a blend mode and filters on a layer or on a keyframe.** Properties ›
+    **Layer effects** has the rows an instance has, for the **Whole layer** or **This
+    keyframe**. They apply to everything the layer draws, as one picture; a classic or shape
+    tween carries a keyframe's colour effect and filters to the next keyframe's. They show on
+    the stage, in Test Movie and in every export, the HTML page included (Lottie has no
+    filters and says so). `layer.set_effects`, `timeline.set_frame_effects`, `layer.effects`,
+    and the `filter.*` commands with `of: layer | frame`. Not yet: reading them from Animate
+    files (no corpus file has them).
+  * **Layer Properties for several layers.** With several layers selected the window sets
+    what you change on all of them, says "mixed" where they differ, and leaves the rest
+    (`layer.set_properties {layers}`).
+  * **The Frame Picker** (Window › Frame Picker): a graphic's frames as pictures or a list,
+    all frames or keyframes only, with labels; click one to start the selected instance on it.
+    Create keyframe, the loop mode, a size slider and a pin. The arrow keys move through the
+    frames and Enter picks. `library.symbol_frames` lists a symbol's frames a page at a time,
+    and `element.set_loop` takes `keyframe: true`.
 * **Third issue batch** (M8, ADR 0136; backlog P-012, P-018, P-020, P-021). Fifteen pull
   requests from outside, merged with their commits and listed below, by Yusuf Mantam (YusufMntm),
   Ap3pp3rs94 and Will Makes (WillMakes), with these fixes on top:

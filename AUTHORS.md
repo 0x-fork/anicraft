@@ -45,3 +45,4 @@ People who have contributed to AniCraft. The repository starts from one initial 
 * Will Makes (WillMakes): `camera.set` saying which keyframe it edited (#674).
 * rcoenen: eased tweens from Animate files that ease the way Flash draws them, and a genuine Flash 8 file as a test fixture (#663, #661).
 * DadStay: Previous Keyframe and Next Keyframe; the first attempt at Reverse Frames, Distribute to Keyframes, Convert to Frame-by-Frame, a sound's in and out points and Split Audio, and the fields those points are kept in (from #619).
+* DadStay: Previous Keyframe and Next Keyframe, and the first versions of the Frame Picker panel and of effects on a layer and a keyframe that ours were rebuilt from (from #619).
