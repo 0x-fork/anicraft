@@ -16,6 +16,9 @@ pub(super) struct PathTiming {
     start: f32,
     #[serde(default, skip_serializing_if = "is_zero")]
     turn: f32,
+    // After an extension, the pin on this frame ends the original explicit timing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) end_frame: Option<u32>,
 }
 
 fn is_zero(value: &f32) -> bool {
@@ -24,12 +27,12 @@ fn is_zero(value: &f32) -> bool {
 
 impl PathTiming {
     pub(super) fn new(segments: Vec<(f32, Easing)>, turn: f32) -> Option<Self> {
-        let timing = Self { segments, distances: Vec::new(), start: 0.0, turn };
+        let timing = Self { segments, distances: Vec::new(), start: 0.0, turn, end_frame: None };
         timing.is_sane().then_some(timing)
     }
 
     pub(super) fn from_distances(segments: Vec<(f32, Easing)>, distances: Vec<(f32, f32)>, turn: f32) -> Option<Self> {
-        let timing = Self { segments, distances, start: 0.0, turn };
+        let timing = Self { segments, distances, start: 0.0, turn, end_frame: None };
         (timing.is_sane() && !timing.distances.is_empty()).then_some(timing)
     }
 

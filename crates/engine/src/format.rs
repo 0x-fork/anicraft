@@ -9,8 +9,8 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 /// The newest envelope version this build reads (v1 inline paths; v2 shared path table; v3
-/// named scene timelines; v4 mixed armatures; v5 extended motion paths).
-pub const FORMAT_VERSION: u32 = EXTENDED_MOTION_PATH_VERSION;
+/// named scene timelines; v4 mixed armatures; v5 extended motion paths; v6 timing boundaries).
+pub const FORMAT_VERSION: u32 = PATH_TIMING_BOUNDARY_VERSION;
 /// The version a document is written as unless it needs a later one: the shared envelope's.
 /// Builds from before ADR 0098 read up to this.
 pub const BASE_VERSION: u32 = craft_anicraft_format::FORMAT_VERSION;
@@ -18,20 +18,23 @@ pub const BASE_VERSION: u32 = craft_anicraft_format::FORMAT_VERSION;
 pub const MIXED_ARMATURES_VERSION: u32 = 4;
 /// The first version that reads explicit path timing and exact affine path evaluation.
 const EXTENDED_MOTION_PATH_VERSION: u32 = 5;
+/// The first version that keeps an extended path's original explicit timing range.
+const PATH_TIMING_BOUNDARY_VERSION: u32 = 6;
 
 /// The version `doc` is written as: the lowest that can say everything in it, so a document
 /// that uses nothing new still opens in earlier builds, and one that does is refused by them
 /// with a message naming the version instead of opening with parts missing.
 pub fn version_for(doc: &Document) -> u32 {
-    if doc.timelines().flat_map(|tl| &tl.layers).flat_map(|layer| &layer.keyframes)
-        .filter_map(|key| key.motion.as_ref()).any(anicraft_doc::MotionTween::has_extended_path_options)
-    {
-        EXTENDED_MOTION_PATH_VERSION
-    } else if doc.has_mixed_armatures() {
-        MIXED_ARMATURES_VERSION
-    } else {
-        BASE_VERSION
+    let mut version = BASE_VERSION;
+    for motion in doc.timelines().flat_map(|tl| &tl.layers).flat_map(|layer| &layer.keyframes).filter_map(|key| key.motion.as_ref()) {
+        if motion.has_path_timing_boundary() {
+            return PATH_TIMING_BOUNDARY_VERSION;
+        }
+        if motion.has_extended_path_options() {
+            version = EXTENDED_MOTION_PATH_VERSION;
+        }
     }
+    if version == BASE_VERSION && doc.has_mixed_armatures() { MIXED_ARMATURES_VERSION } else { version }
 }
 
 /// AniCraft document deserialization uses its own path-table scope while the shared format crate
@@ -438,6 +441,34 @@ mod tests {
                 assert_eq!(pose(&timeline.layers[0], 12), edited);
             }
         }
+    }
+
+    #[test]
+    fn extending_a_timed_path_requires_a_reader_that_can_keep_the_timing_boundary() {
+        let mut session = crate::Session::default();
+        for (command, params) in [
+            ("draw.rect", json!({"x": 0, "y": 0, "w": 10, "h": 10})),
+            ("timeline.create_motion_tween", json!({})),
+            ("motion.set_path", json!({"d": "M0 0 L100 0"})),
+        ] {
+            session.execute(command, &params).unwrap();
+        }
+        let key = Arc::make_mut(&mut Arc::make_mut(&mut session.doc.timeline_mut(0).layers[0]).keyframes[0]);
+        let base = anicraft_doc::Props::of(&key.elements[0]);
+        assert!(key.motion.as_mut().unwrap().set_path_timing(vec![(0.0, Easing::QuadOut)], 0.0));
+        assert_eq!(version_for(&session.doc), 5);
+
+        let layer = Arc::make_mut(&mut session.doc.timeline_mut(0).layers[0]);
+        let key = Arc::make_mut(&mut layer.keyframes[0]);
+        assert!(key.motion.as_mut().unwrap().extend_to(33, anicraft_geom::Vec2::new(200.0, 0.0), &base));
+        key.duration = 34;
+        let pose = |doc: &Document| evaluate_layer_elements(&doc.timeline(0).layers[0], 12).unwrap().1[0].transform;
+        let text = to_json(&session.doc).unwrap();
+        let wire: serde_json::Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(wire["version"], 6);
+        let reopened = from_json(&text).unwrap();
+        assert_eq!(reopened, session.doc);
+        assert_eq!(pose(&reopened), pose(&session.doc));
     }
 
     #[test]

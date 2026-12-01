@@ -85,8 +85,12 @@ impl MotionTween {
                 q.frame = shift(q.frame);
             }
         }
+        if let Some(timing) = &mut self.path_timing {
+            timing.end_frame = timing.end_frame.map(|end| if pinned.contains(&end) { shift(end) } else { end });
+        }
         // The limits keep every track in order; a pin whose keys moved apart lets go.
         self.pins = self.live_pins();
+        self.keep_timing_pin();
         (by, sel.into_iter().map(|(p, f)| (p, shift(f))).collect())
     }
 
@@ -137,14 +141,23 @@ impl MotionTween {
             t.keys = keys;
         }
         let mut pins: Vec<Pin> = Vec::with_capacity(self.pins.len());
+        let timing_end = self.path_timing.as_ref().and_then(|timing| timing.end_frame);
+        let mut moved_timing_end = None;
         for q in &self.pins {
             let frame = x_moves.iter().find(|(f, _)| *f == q.frame).map_or_else(|| u32::try_from(map(q.frame)).unwrap_or(u32::MAX), |m| m.1);
             if pins.last().is_none_or(|p| p.frame < frame) {
                 pins.push(Pin { frame, ..*q });
+                if timing_end == Some(q.frame) {
+                    moved_timing_end = Some(frame);
+                }
             }
+        }
+        if let Some(timing) = &mut self.path_timing {
+            timing.end_frame = moved_timing_end;
         }
         self.pins = pins;
         self.pins = self.live_pins();
+        self.keep_timing_pin();
     }
 
     /// This tween over `frames` frames followed by `next` (the next span's, whose object's own

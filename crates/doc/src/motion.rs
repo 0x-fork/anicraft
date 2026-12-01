@@ -697,6 +697,8 @@ pub struct OnPath<'a> {
     /// Where the legs start and end: the first position key, each pin and the last position key,
     /// as an index into `keys` and the distance along the path of the anchor pinned there.
     stations: Vec<(usize, f32)>,
+    /// Frame and distance at the pin where explicitly timed motion ends, before any extension.
+    timed_end: Option<(f32, f32)>,
     /// Direction of travel at the start, radians.
     start_angle: f32,
 }
@@ -734,8 +736,9 @@ impl OnPath<'_> {
         let leg = self.stations.partition_point(|st| st.0 <= i).saturating_sub(1);
         let (Some(&(ka, sa)), Some(&(kb, sb))) = (self.stations.get(leg), self.stations.get(leg + 1)) else { return l };
         let (Some(a), Some(b), Some(fa), Some(fb)) = (self.keys.get(i), self.keys.get(i + 1), self.keys.get(ka), self.keys.get(kb)) else { return l };
-        if let Some(timing) = &self.tween.path_timing {
-            let progress = |at: f32| timing.progress((at - first.0) / (last.0 - first.0));
+        let timed_end = self.timed_end.map_or(last.0, |(frame, _)| frame);
+        if let Some(timing) = &self.tween.path_timing && fb.0 <= timed_end {
+            let progress = |at: f32| timing.progress((at - first.0) / (timed_end - first.0));
             let (p0, p1) = (progress(fa.0), progress(fb.0));
             // Pins still fix the path distance on their own frames.
             let p = if p1 > p0 { (progress(frame) - p0) / (p1 - p0) } else { (frame - fa.0) / (fb.0 - fa.0) };
@@ -768,6 +771,11 @@ impl OnPath<'_> {
         }
     }
 
+    fn timed_progress(&self, frame: f32) -> f32 {
+        let (end, length) = self.timed_end.unwrap_or((frame, self.walk.length()));
+        if length > 0.0 { self.distance(frame.min(end)) / length } else { 0.0 }
+    }
+
     /// Signed path rotation, separate from the Rotation track.
     fn path_rotation(&self, frame: f32) -> f32 {
         let (Some(first), Some(last)) = (self.keys.first(), self.keys.last()) else { return 0.0 };
@@ -775,7 +783,8 @@ impl OnPath<'_> {
             return 0.0;
         }
         self.tween.path_timing.as_ref().map_or(0.0, |timing| {
-            timing.rotation((frame - first.0) / (last.0 - first.0), || self.progress(frame))
+            let end = self.timed_end.map_or(last.0, |(frame, _)| frame);
+            timing.rotation((frame - first.0) / (end - first.0), || self.timed_progress(frame))
         })
     }
 
@@ -797,6 +806,11 @@ impl MotionTween {
     /// Whether the saved tween contains explicit path timing or opts into exact affine evaluation.
     pub fn has_extended_path_options(&self) -> bool {
         self.path_timing.is_some() || self.exact_path_affine
+    }
+
+    /// Whether a pin ends the saved explicit timing before the end of the path.
+    pub fn has_path_timing_boundary(&self) -> bool {
+        self.path_timing.as_ref().is_some_and(|timing| timing.end_frame.is_some())
     }
 
     /// Opt in to preserving the source matrix on position-only paths and on paths
@@ -864,18 +878,23 @@ impl MotionTween {
             cum.push(d);
         }
         let mut stations = vec![(0usize, 0.0f32)];
+        let timing_end_frame = self.path_timing.as_ref().and_then(|timing| timing.end_frame);
+        let mut timed_end = None;
         for pin in &pins {
             if let (Ok(i), Some(s)) = (frames.binary_search(&pin.frame), walk.anchor_distance(pin.anchor as usize))
                 && stations.last().is_some_and(|l| l.0 < i)
             {
                 stations.push((i, s));
+                if timing_end_frame == Some(pin.frame) {
+                    timed_end = Some((pin.frame as f32, s));
+                }
             }
         }
         if keys.len() > 1 {
             stations.push((keys.len() - 1, walk.length()));
         }
         let t = walk.tangent(0.0);
-        Some(OnPath { tween: self, base: *base, start_angle: t.y.atan2(t.x), walk, keys, cum, stations })
+        Some(OnPath { tween: self, base: *base, start_angle: t.y.atan2(t.x), walk, keys, cum, stations, timed_end })
     }
 
     /// The registration point on each of the span's first `frames` frames (at most a day of
@@ -1016,6 +1035,9 @@ impl MotionTween {
 
     /// Removes the X/Y keys a pin held on `frame`, unless that frame is an end's.
     fn remove_pin_keys(&mut self, frame: u32) {
+        if let Some(timing) = &mut self.path_timing && timing.end_frame == Some(frame) {
+            timing.end_frame = None;
+        }
         if self.position_range().is_some_and(|(f0, f1)| f0 < frame && frame < f1) {
             self.remove_track_key(Property::X, frame);
             self.remove_track_key(Property::Y, frame);
@@ -1046,7 +1068,11 @@ impl MotionTween {
         }
         self.pins = live;
         if let Some(old) = self.pins.iter().find(|p| p.anchor == a && p.frame != frame).copied() {
+            let timed_end = self.path_timing.as_ref().and_then(|timing| timing.end_frame) == Some(old.frame);
             self.unpin(old.frame);
+            if timed_end && let Some(timing) = &mut self.path_timing {
+                timing.end_frame = Some(frame);
+            }
         }
         self.pins.retain(|p| p.frame != frame);
         let i = self.pins.partition_point(|p| p.frame < frame);
@@ -1160,6 +1186,11 @@ impl MotionTween {
         longer.line_to(to);
         let Some(longer) = motion_path(&longer).filter(|p| p.cmds.len() == n + 1) else { return false };
         let mut pins = self.live_pins();
+        if let Some(timing) = &mut self.path_timing
+            && !pins.iter().any(|pin| Some(pin.frame) == timing.end_frame)
+        {
+            timing.end_frame = Some(f1);
+        }
         pins.push(Pin { frame: f1, anchor: (n - 1) as u32 });
         self.set_key(Property::X, frame, to.x, base.get(Property::X));
         self.set_key(Property::Y, frame, to.y, base.get(Property::Y));
@@ -1459,6 +1490,7 @@ impl MotionTween {
         let had = self.remove_track_key(p, frame);
         // An end's key gone may leave pins outside the motion: they go, never to come back.
         self.pins = self.live_pins();
+        self.keep_timing_pin();
         had
     }
 
@@ -1516,8 +1548,12 @@ impl MotionTween {
                             }
                         }
                     }
-                    let time = (f - a as f32) / (b - a) as f32;
-                    tail.path_timing = timing.tail(time, op.progress(f));
+                    let end = op.timed_end.map_or(b as f32, |(frame, _)| frame);
+                    let time = (f - a as f32) / (end - a as f32);
+                    tail.path_timing = timing.tail(time, op.timed_progress(f));
+                    if let Some(timing) = &mut tail.path_timing {
+                        timing.end_frame = timing.end_frame.and_then(|end| end.checked_sub(frame));
+                    }
                 }
             }
             // Past the path's end: the object holds where the path ended.
@@ -1560,7 +1596,10 @@ impl MotionTween {
     /// duplicate or empty tracks).
     pub fn is_sane(&self) -> bool {
         self.path.as_ref().is_none_or(|p| motion_path(p).as_ref() == Some(p))
-            && self.path_timing.as_ref().is_none_or(|t| self.path.is_some() && t.is_sane())
+            && self.path_timing.as_ref().is_none_or(|t| {
+                self.path.is_some() && t.is_sane()
+                    && t.end_frame.is_none_or(|end| self.pins.iter().any(|pin| pin.frame == end))
+            })
             && self.pins == self.live_pins()
             && self.tracks.iter().all(|t| !t.keys.is_empty() && t.is_sane()) && self.tracks.windows(2).all(|w| matches!(w, [a, b] if a.property.index() < b.property.index()))
     }
@@ -1581,6 +1620,13 @@ impl MotionTween {
         self.pins.sort_by_key(|p| p.frame);
         self.pins.dedup_by_key(|p| p.frame);
         self.pins = self.live_pins();
+        self.keep_timing_pin();
+    }
+
+    fn keep_timing_pin(&mut self) {
+        if let Some(timing) = &mut self.path_timing {
+            timing.end_frame = timing.end_frame.filter(|end| self.pins.iter().any(|pin| pin.frame == *end));
+        }
     }
 }
 
@@ -2306,6 +2352,72 @@ mod tests {
         assert!(at(&m, &base, 24.0).distance(Vec2::new(225.0, 25.0)) < 1e-2, "on to the new end in a straight line");
         for (f, b) in before.iter().enumerate() {
             assert!(at(&m, &base, f as f32).distance(*b) < 1e-2, "frame {f}: as it was");
+        }
+    }
+
+    #[test]
+    fn extending_an_explicitly_timed_path_keeps_the_original_motion() {
+        let base = el(1, 0.0, 0.0);
+        let props = Props::of(&base);
+        let mut path = Path::new();
+        path.move_to(Vec2::ZERO);
+        path.line_to(Vec2::new(100.0, 0.0));
+        let mut motion = MotionTween::new(base.id);
+        assert!(motion.set_path(&path, &props, 10));
+        assert!(motion.set_path_timing(vec![(0.0, Easing::QuadOut)], 0.0));
+        let before: Vec<_> = (0..=10).map(|frame| at(&motion, &base, frame as f32)).collect();
+        assert!((before[5].x - 75.0).abs() < 0.002);
+
+        assert!(motion.extend_to(20, Vec2::new(200.0, 0.0), &props));
+        let midpoint = at(&motion, &base, 5.0).x;
+        assert!((midpoint - 75.0).abs() < 0.002, "frame 5: expected 75 px, got {midpoint}");
+        for (frame, expected) in before.into_iter().enumerate() {
+            assert!(at(&motion, &base, frame as f32).distance(expected) < 0.002, "frame {frame}");
+        }
+        for (frame, x) in [(10.0, 100.0), (15.0, 150.0), (20.0, 200.0)] {
+            assert!(at(&motion, &base, frame).distance(Vec2::new(x, 0.0)) < 0.002, "frame {frame}");
+        }
+    }
+
+    #[test]
+    fn repeated_extensions_keep_explicit_pacing_and_turn_through_reload_and_retime() {
+        let base = el(1, 0.0, 0.0);
+        let props = Props::of(&base);
+        let mut path = Path::new();
+        path.move_to(Vec2::ZERO);
+        path.line_to(Vec2::new(100.0, 0.0));
+        for angular in [false, true] {
+            let mut motion = MotionTween::new(base.id);
+            assert!(motion.set_path(&path, &props, 10));
+            let ease = vec![(0.0, Easing::QuadOut)];
+            if angular {
+                assert!(motion.set_path_distance_map(ease, vec![(0.0, 0.0), (0.5, 0.2), (1.0, 1.0)], 120.0));
+            } else {
+                assert!(motion.set_path_timing(ease, 120.0));
+            }
+            let poses = (0..=10).map(|frame| motion.apply(&base, frame as f32).transform).collect::<Vec<_>>();
+            assert!(motion.extend_to(20, Vec2::new(200.0, 0.0), &props));
+            assert!(motion.extend_to(30, Vec2::new(300.0, 0.0), &props));
+
+            let mut reopened: MotionTween = serde_json::from_str(&serde_json::to_string(&motion).unwrap()).unwrap();
+            reopened.sanitize();
+            assert_eq!(reopened, motion);
+            reopened.stretch(31, 61);
+            for (frame, expected) in poses.iter().enumerate() {
+                let actual = reopened.apply(&base, (2 * frame) as f32).transform;
+                for (a, b) in actual.m.into_iter().zip(expected.m) {
+                    assert!((a - b).abs() < 0.002, "frame {frame}: {a} vs {b}");
+                }
+            }
+            let (moved, _) = reopened.move_keys(&[(Property::X, 20)], 4, 60);
+            assert_eq!(moved, 4);
+            let midpoint = reopened.apply(&base, 12.0).transform;
+            assert!(midpoint.translation().distance(poses[5].translation()) < 0.002);
+            let extension = reopened.apply(&base, 32.0).transform;
+            assert!(extension.translation().distance(Vec2::new(150.0, 0.0)) < 0.002);
+            for (a, b) in extension.m[..4].iter().zip(&poses[10].m[..4]) {
+                assert!((a - b).abs() < 0.002, "the explicit turn holds after the old end");
+            }
         }
     }
 
