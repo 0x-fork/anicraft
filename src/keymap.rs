@@ -60,6 +60,8 @@ pub fn tool_id(t: Tool) -> &'static str {
         Tool::Eraser => "tool.eraser",
         Tool::Rect => "tool.rectangle",
         Tool::Oval => "tool.oval",
+        Tool::RectPrimitive => "tool.rectangle_primitive",
+        Tool::OvalPrimitive => "tool.oval_primitive",
         Tool::Star => "tool.polystar",
         Tool::Line => "tool.line",
         Tool::PaintBucket => "tool.paint_bucket",

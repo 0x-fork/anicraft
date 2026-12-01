@@ -2,6 +2,54 @@
 
 ## Unreleased
 
+* **Distort, the primitive tools, Advanced Smooth, and the Lasso's Polygon and Magic Wand
+  modes** (M1, ADR 0142; backlog P-020 and P-018; #555, #638, #531, #538).
+  * **Modify › Transform › Distort** puts a frame round the selected shapes and drawing
+    objects: drag a corner (Shift tapers) or a side's handle. A gradient or bitmap fill follows
+    a frame with parallel sides exactly; under any other frame it stays where it was, and the
+    status bar says so instead of approximating (`modify.distort`, `modify.distort_move`).
+  * **Rectangle Primitive and Oval Primitive** tools draw shapes whose corner radii (each its
+    own, negative turns a corner inwards), start and end angle, inner radius and Close path
+    stay editable in Properties after they are drawn, until the outline is reshaped by hand
+    (`draw.rect_primitive`, `draw.oval_primitive`, `modify.primitive`). Files from before open
+    as they did.
+  * **Advanced Smooth…** smooths only the corners below or above an angle, and **Advanced
+    Straighten…** asks for its strength (`modify.smooth {below, above}`).
+  * **The Lasso has modes** in its options: **Polygon** (click corners; double-click, Enter or
+    the first corner closes) and **Magic Wand**, which selects the joined area of near colour
+    in a broken-apart bitmap, with Threshold and Smoothing (`raw.select_wand`). The wand is
+    bounded: bitmaps up to 4096 × 4096, and an edge too ragged is evened out and said so, or
+    refused.
+  * **A lasso that can't cut a shape says so**: when a shape is too complex to cut along the
+    loop and is selected whole, the status bar and the command's result (`whole`) report it.
+  * The icons of the Polygon and Magic Wand modes and the polygon's keys are by DadStay, from
+    outside PR #619.
+* **Timeline and symbol commands, and a sound's in and out points** (M2, ADR 0140; backlog
+  P-021 and P-022; #527, #517, #502). The commands and the sound fields were first attempted by
+  DadStay in #619.
+  * **Reverse Frames** (Modify › Timeline, and the frames' menu) plays the chosen frames
+    backwards, frame for frame. Tweens run the other way with their eases played backwards,
+    motion tweens are reversed inside their spans (curves, path, pinned anchors), and a long
+    last hold stays at the end unless all of it is selected (`timeline.reverse_frames`).
+  * **Convert to Frame-by-Frame Animation** turns classic, shape and motion tweens into
+    keyframes that hold what each frame showed (`timeline.convert_to_frame_by_frame`, `every`
+    for twos and threes).
+  * **Distribute to Keyframes** gives each selected object a keyframe of its own and never
+    overwrites a later one (`modify.distribute_to_keyframes`).
+  * **Break Apart Symbol to Layers** puts a symbol's layers, with their keyframes and tweens,
+    in a folder above the instance's layer, and **Convert Layers to Symbol** is the way back
+    (`modify.break_apart_to_layers`, `modify.layers_to_symbol`).
+  * **A sound's in and out points**: two handles in Edit Envelope, and `in_sec` and `out_sec`
+    on `sound.set` and `sound.place`. The WAV and video exports, the HTML page, playback and
+    Test Movie play the part between them, and Convert Audio to Keyframes and Auto Lip-Sync
+    read it.
+  * **Split Audio** cuts a Stream sound at the playhead into two keyframes that sound as the
+    one did; a sound that repeats or loops goes on repeating, and a fade is divided between
+    the halves (`sound.split`).
+  * Animate files' sound in and out points are read (XFL and the legacy format) instead of
+    reported.
+  * On the HTML page a Stream sound that doesn't loop now stops after its repeats, as it does
+    everywhere else, instead of looping to the end of its span.
 * **BMP, WebP and GIF bitmap import** (backlog P-037). **File › Import › Import to Stage…**
   (`file.import`), **Import to Library…** (`file.import_to_library`), drag-and-drop (`file.drop`)
   and the file dialogs now read `.bmp`, `.webp` and `.gif` images in addition to PNG and JPEG,

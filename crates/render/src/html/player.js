@@ -1319,14 +1319,16 @@ var AniCraft = (function () {
     for (const n of this.nodes) if (n.kind === GRAPHIC) this.graphics.set(n.key, n.frame);
   };
   // The sounds of timeline `tl`'s keyframes starting at `frame`, as
-  // [sound, sync, repeat, loop, span, gain, envelope], the gain times `gain`.
+  // [sound, sync, repeat, loop, span, gain, envelope, part?], the gain times `gain`.
   // On a button's frame (`button`) a stream plays as an event: the frame has no span to stream
   // over (ADR 0057).
   Run.prototype.soundsAt = function (tl, frame, gain, button) {
     for (const s of (tl.snd && tl.snd[frame]) || []) {
       if (this.sounds.length >= MAX_SOUNDS_PER_STEP) return;
       const sync = button && s[1] === "stream" ? "event" : s[1];
-      this.sounds.push([s[0], sync, s[2], s[3], s[4], (s[5] === undefined ? 1 : s[5]) * gain, s[6] || null]);
+      const out = [s[0], sync, s[2], s[3], s[4], (s[5] === undefined ? 1 : s[5]) * gain, s[6] || null];
+      if (s[7]) out.push(s[7]);
+      this.sounds.push(out);
     }
   };
   // Where the pointer is, for buttonSounds.

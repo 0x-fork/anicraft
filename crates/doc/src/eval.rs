@@ -729,7 +729,7 @@ fn interpolate(a: &Element, b: &Element, pr: Progress, morph: bool, hints: &[(an
                 // Not tweening the pins: the shape keeps its warp only while it shows it.
                 None => sa.warp.clone().filter(|w| w.shows(&path)),
             };
-            ElementKind::Shape(Shape { path, fill, stroke, fill_rule: sa.fill_rule, merge: sa.merge, warp })
+            ElementKind::Shape(Shape { path, fill, stroke, fill_rule: sa.fill_rule, merge: sa.merge, warp, primitive: None })
         }
         // An instance tweens its filters: pairwise when both keyframes have the same kinds in
         // the same order, else as Animate pairs them, a filter without a partner fading in or
