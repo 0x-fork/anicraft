@@ -141,6 +141,7 @@ anicraft-guide.workspace = true
 # The live control port and the tools it serves (ADR 0104): the same dispatcher as the
 # headless MCP server, so live and headless never drift.
 anicraft-cli = { path = "crates/cli" }
+craft-nightly = { git = "https://github.com/storytold/craft-libs", rev = "1f6c3a21f85ed96f8fd4ddd5a959d4e1edbedb24" }
 craft-update = { git = "https://github.com/storytold/craft-libs", rev = "6ac2a6a34ae83fc0f0bfb25a569ba6388b72266a" }
 
 eframe = { workspace = true, features = ["links"] }

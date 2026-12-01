@@ -543,6 +543,11 @@ pub struct App {
     pub brush_lib: crate::brush_panel::BrushLibraryView,
     /// A filter preset being named in Properties (ADR 0091).
     pub filter_naming: crate::panels::FilterNaming,
+    /// Whose effects Properties › Layer effects edits (ADR 0141): the whole layer's, or the
+    /// keyframe's at the playhead. View state.
+    pub effects_scope: crate::panels::EffectOf,
+    /// The Frame Picker panel's view state (P-026).
+    pub frame_picker: crate::frame_picker::FramePicker,
     pub brush_samples: Vec<(anicraft_engine::geom::Vec2, Option<f32>)>,
     /// Brush strokes drawn but not yet painted: their outlines are being traced on another
     /// thread (ADR 0129). Oldest first.
@@ -808,7 +813,7 @@ pub const VIEW_SHORTCUTS: &[(&str, &str)] = &[
 ];
 
 /// View actions without a default key: they can be given one in the shortcut editor.
-pub const VIEW_UNBOUND: &[&str] = &["view.panel.align", "view.panel.layer_depth", "view.panel.motion_editor"];
+pub const VIEW_UNBOUND: &[&str] = &["view.panel.align", "view.panel.layer_depth", "view.panel.motion_editor", "view.panel.frame_picker"];
 
 impl App {
     /// Show the last update's result once the native window begins drawing.
@@ -945,6 +950,8 @@ impl App {
             brush_clock: 0.0,
             brush_lib: crate::brush_panel::BrushLibraryView::default(),
             filter_naming: Default::default(),
+            effects_scope: crate::panels::EffectOf::Layer,
+            frame_picker: Default::default(),
             brush_samples: Vec::new(),
             ink: Vec::new(),
             pen_pressure: None,
@@ -2093,6 +2100,45 @@ impl App {
                 // Layer Properties (ADR 0061) on the active layer.
                 crate::layer_props::open(self, None);
             }
+            Some("layerpropsmany") => {
+                // Layer Properties for several layers (P-027): the top three selected, one of
+                // them faded, so its row says "mixed".
+                let ids: Vec<u64> = self.s.timeline().layers.iter().filter(|l| l.kind == anicraft_engine::doc::LayerKind::Normal).take(3).map(|l| l.id.0).collect();
+                if let Some(first) = ids.first() {
+                    self.run("layer.set_opacity", json!({"layer": first, "opacity": 60}));
+                    self.run("layer.select", json!({"layer": first}));
+                }
+                for id in ids.iter().skip(1) {
+                    self.run("layer.select", json!({"layer": id, "add": "toggle"}));
+                }
+                crate::layer_props::open(self, None);
+            }
+            Some("layereffects") => {
+                // Effects on a layer and on a keyframe (ADR 0141): the active layer tinted,
+                // multiplied and glowing, its keyframe at the playhead blurred; Properties
+                // shows the layer's rows.
+                self.run("layer.set_effects", json!({"style": "tint", "tint": "#3366ff", "tint_amount": 35, "blend": "multiply", "filters": [{"type": "glow", "blur_x": 12, "blur_y": 12, "strength": 1.2, "quality": 2, "color": "#ffcc33", "inner": false, "knockout": false}]}));
+                self.run("timeline.set_frame_effects", json!({"filters": [{"type": "blur", "blur_x": 3, "blur_y": 3, "quality": 2}]}));
+                self.run("edit.deselect", json!({}));
+                // Floating inside the editor, tall enough to show the section (this run only).
+                self.dock_view.inside = true;
+                self.dock.move_to(crate::dock::Panel::Properties, crate::dock::Target::Float(Some([900.0, 130.0])));
+                if let Some(f) = self.dock.floating.iter_mut().find(|f| f.tabs.contains(&crate::dock::Panel::Properties)) {
+                    f.size = [360.0, 900.0];
+                }
+                self.run("layer.select", json!({"index": 1}));
+                self.run("layer.set_effects", json!({"style": "brightness", "brightness": 30, "filters": [{"type": "drop_shadow", "blur_x": 8, "blur_y": 8, "strength": 0.8, "quality": 2, "angle": 45, "distance": 10, "color": "#000000", "inner": false, "knockout": false, "hide_object": false}]}));
+                self.dock_changed();
+            }
+            Some("framepicker") => {
+                // The Frame Picker (P-026): a graphic of four mouth shapes, labelled, placed
+                // on the stage and selected, its third frame chosen.
+                crate::frame_picker::sample(self);
+                // Floating inside the editor, so the screenshot shows it (this run only).
+                self.dock_view.inside = true;
+                self.dock.move_to(crate::dock::Panel::FramePicker, crate::dock::Target::Float(Some([760.0, 200.0])));
+                self.dock_changed();
+            }
             Some("videoimport") => {
                 // File › Import › Import Video (ADR 0116) with a film described: the two ways
                 // to take it, the options and what it will cost (no ffmpeg needed to show it).
@@ -3127,6 +3173,16 @@ impl App {
                     crate::envelope::select(self, 1);
                 }
             }
+            Some("soundtrim") => {
+                // The beat as a stream with in and out points, cut in two at the playhead, its
+                // envelope editor open on the first half (ADR 0140).
+                if self.import_demo_beat() {
+                    self.run("sound.set", json!({"frame": 0, "sync": "stream", "in_sec": 0.25, "out_sec": 1.5, "effect": "fade_out"}));
+                    self.run("sound.split", json!({"frame": 14}));
+                    self.run("timeline.goto", json!({"frame": 6}));
+                    crate::envelope::open(self);
+                }
+            }
             Some(which @ ("hints" | "hintsend")) => {
                 // A square shape-tweening into a circle on a new layer, with three shape hints:
                 // a placed on both keyframes, b on the first only, c just added (unplaced).
@@ -3966,6 +4022,36 @@ impl App {
                     _ => trn!("Pasted {n} frame — {undo} to undo", "Pasted {n} frames — {undo} to undo", n, undo = self.undo_key()),
                 });
             }
+            "timeline.reverse_frames" => {
+                let (from, to) = (v["from"].as_u64().unwrap_or(0) + 1, v["to"].as_u64().unwrap_or(0) + 1);
+                self.status_ok(tr!("Reversed frames {from} to {to} — {undo} to undo", from = from, to = to, undo = self.undo_key()));
+            }
+            "timeline.convert_to_frame_by_frame" => {
+                let n = v["keyframes"].as_u64().unwrap_or(0);
+                self.status_ok(trn!("Converted the tween to {n} keyframe — {undo} to undo", "Converted the tween to {n} keyframes — {undo} to undo", n, undo = self.undo_key()));
+            }
+            "modify.distribute_to_keyframes" => {
+                let n = v["keyframes"].as_array().map_or(0, Vec::len) as u64;
+                self.status_ok(trn!("Distributed to {n} keyframe — {undo} to undo", "Distributed to {n} keyframes — {undo} to undo", n, undo = self.undo_key()));
+            }
+            "modify.layers_to_symbol" => {
+                let name = v["name"].as_str().unwrap_or_default();
+                self.status_ok(tr!("The layers are now the symbol “{name}” — {undo} to undo", name = name, undo = self.undo_key()));
+            }
+            "modify.break_apart_to_layers" => {
+                let n = v["layers"].as_array().map_or(0, Vec::len) as u64;
+                // What layers can't carry is said (the instance's filters, its blend mode, …).
+                let left: Vec<String> = v["left_out"].as_array().map(|a| a.iter().filter_map(|x| x.as_str()).map(|x| crate::i18n::t_dyn(x).to_string()).collect()).unwrap_or_default();
+                if left.is_empty() {
+                    self.status_ok(trn!("The symbol is now {n} layer in a folder — {undo} to undo", "The symbol is now {n} layers in a folder — {undo} to undo", n, undo = self.undo_key()));
+                } else {
+                    self.status_err(tr!("The symbol is now layers, without: {what} — {undo} to undo", what = left.join("; "), undo = self.undo_key()));
+                }
+            }
+            "sound.split" => {
+                let frame = v["second"]["keyframe"].as_u64().unwrap_or(0) + 1;
+                self.status_ok(tr!("Split the sound at frame {frame} — {undo} to undo", frame = frame, undo = self.undo_key()));
+            }
             "plugin.run" | "plugin.install" | "plugin.remove" | "plugin.reload" => crate::plugins_ui::status(self, id, v),
             id if id.starts_with("macro.") => crate::macros_ui::done(self, id, v),
             id if id.starts_with("text.") => self.text_note(v),
@@ -4280,6 +4366,10 @@ impl App {
         // Shift+F5 and Shift+F6 with no frame selection act on every layer at the playhead, as
         // F5 does (#438).
         if let Some(p) = timeline::remove_key_params(self, id) {
+            self.request(id, p);
+            return;
+        }
+        if let Some(p) = timeline::frame_ops_params(self, id) {
             self.request(id, p);
             return;
         }

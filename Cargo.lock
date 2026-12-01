@@ -238,6 +238,7 @@ dependencies = [
  "anicraft-render",
  "arboard",
  "cpal",
+ "craft-nightly",
  "craft-update",
  "eframe",
  "egui",
@@ -1510,6 +1511,14 @@ dependencies = [
  "chrono",
  "craft-codepage",
  "encoding_rs",
+]
+
+[[package]]
+name = "craft-nightly"
+version = "0.1.0"
+source = "git+https://github.com/storytold/craft-libs?rev=1f6c3a21f85ed96f8fd4ddd5a959d4e1edbedb24#1f6c3a21f85ed96f8fd4ddd5a959d4e1edbedb24"
+dependencies = [
+ "winsafe",
 ]
 
 [[package]]

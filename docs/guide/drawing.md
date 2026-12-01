@@ -744,7 +744,8 @@ animate the colour effect too (see [Tweens](tweens.md)).
 Movie clip and button instances can also have **Filters** and **Blending**, as in Animate.
 Convert your artwork to a movie clip symbol first (see
 [Symbols and the Library](symbols-and-library.md)). Text takes filters as it is, with no
-symbol needed (see [Text](text.md#filters-on-text)).
+symbol needed (see [Text](text.md#filters-on-text)). A whole layer, or one keyframe of it, can
+have them too, whatever is drawn on it (see [Layer effects](timeline.md#layer-effects)).
 
 **Filters**: choose **Add filter** under Filters in Properties, and stack as many as you like:
 **Drop Shadow**, **Blur**, **Glow**, **Bevel**, **Gradient Glow**, **Gradient Bevel** and
