@@ -119,7 +119,7 @@ pub(crate) fn style(s: &Session, p: &Value, closed: bool) -> Result<(Option<Pain
     Ok((fill, stroke))
 }
 
-fn rect_params(p: &Value) -> Result<(f32, f32, f32, f32)> {
+pub(crate) fn rect_params(p: &Value) -> Result<(f32, f32, f32, f32)> {
     let (x, y, w, h) = (f32_req(p, "x")?, f32_req(p, "y")?, f32_req(p, "w")?, f32_req(p, "h")?);
     if w.abs() < 0.5 || h.abs() < 0.5 {
         return Err(EngineError::Param("shape is too small (width and height must be at least 0.5)".into()));
@@ -145,7 +145,7 @@ pub(crate) fn add_shape(s: &mut Session, name: &str, local: Path, origin: Vec2, 
         name: String::new(),
         transform: Affine::translate(origin.x, origin.y),
         color: ColorEffect::default(),
-        kind: ElementKind::Shape(Shape { path: Arc::new(local), fill, stroke, fill_rule: Default::default(), merge, warp: None }),
+        kind: ElementKind::Shape(Shape { path: Arc::new(local), fill, stroke, fill_rule: Default::default(), merge, warp: None, primitive: None }),
     };
     if merge {
         let merged = crate::merge::merge_in(s, vec![el])?;
@@ -1158,7 +1158,7 @@ fn convert_to_bitmap(s: &mut Session, _: &Value) -> Result<Value> {
             stroke: None,
             fill_rule: anicraft_geom::FillRule::NonZero,
             merge: false,
-            warp: None,
+            warp: None, primitive: None,
         }),
     });
     for l in layers {
@@ -1258,7 +1258,7 @@ fn trace_bitmap(s: &mut Session, p: &Value) -> Result<Value> {
                         stroke: None,
                         fill_rule: anicraft_geom::FillRule::NonZero,
                         merge: true,
-                        warp: None,
+                        warp: None, primitive: None,
                     }),
                 }
             })
@@ -1497,7 +1497,7 @@ fn place_bitmap(s: &mut Session, bitmap: anicraft_doc::BitmapId, x: f32, y: f32)
             stroke: None,
             fill_rule: anicraft_geom::FillRule::NonZero,
             merge: false,
-            warp: None,
+            warp: None, primitive: None,
         }),
     };
     s.editable_keyframe()?.elements.push(Arc::new(el));

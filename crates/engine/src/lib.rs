@@ -18,6 +18,8 @@ mod cmds_draw;
 pub mod cmds_filter;
 pub mod cmds_ease;
 pub mod cmds_envelope;
+pub mod cmds_primitive;
+pub mod cmds_wand;
 pub mod cmds_drop;
 pub mod cmds_erase;
 mod cmds_file;
@@ -162,6 +164,8 @@ pub fn commands() -> Vec<CommandSpec> {
     v.extend(cmds_file::specs());
     v.extend(plugin_export::specs());
     v.extend(cmds_envelope::specs());
+    v.extend(cmds_primitive::specs());
+    v.extend(cmds_wand::specs());
     v.extend(publish::specs());
     v.extend(cmds_recent::specs());
     v.extend(cmds_desktop::specs());
@@ -974,7 +978,7 @@ impl Session {
         }
         let Some(p) = self.live_cut() else { return };
         let held = self.selection.ids().any(|s| p.inside.contains(&s));
-        let fresh_marquee = matches!(id, "raw.select_rect" | "raw.select_area") && params.get("add").and_then(Value::as_bool) != Some(true);
+        let fresh_marquee = matches!(id, "raw.select_rect" | "raw.select_area" | "raw.select_wand") && params.get("add").and_then(Value::as_bool) != Some(true);
         if !held || fresh_marquee || id.starts_with("file.") || id == "edit.undo" || id == "edit.redo" {
             self.heal_cut();
         }
@@ -1573,5 +1577,7 @@ mod group_tests;
 mod swatch_tests;
 #[cfg(test)]
 mod parity_tests;
+#[cfg(test)]
+mod shape_select_tests;
 #[cfg(test)]
 mod render_budget_tests;

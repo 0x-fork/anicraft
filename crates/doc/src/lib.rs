@@ -31,6 +31,7 @@ pub mod path_table;
 pub mod width;
 pub mod stroke_style;
 pub mod player;
+pub mod primitive;
 pub mod publish;
 pub mod html_text;
 pub mod rich_text;
@@ -512,18 +513,23 @@ pub struct Shape {
     /// path is the bent outline; the warp keeps the outline as drawn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub warp: Option<Arc<warp::Warp>>,
+    /// What a Rectangle or Oval Primitive was drawn with (ADR 0142). Read it through
+    /// [`Shape::live_primitive`]: it counts only while the path still is the outline it draws.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub primitive: Option<primitive::Primitive>,
 }
 
 impl PartialEq for Shape {
     fn eq(&self, o: &Shape) -> bool {
         // Every field is named here, so a new one cannot be left out: a field this missed
         // would make an edit to it alone look like no change (no undo step, no redraw).
-        let Shape { path, fill, stroke, fill_rule, merge, warp } = self;
+        let Shape { path, fill, stroke, fill_rule, merge, warp, primitive } = self;
         arc_eq(path, &o.path)
             && *fill == o.fill
             && *stroke == o.stroke
             && *fill_rule == o.fill_rule
             && *merge == o.merge
+            && *primitive == o.primitive
             && match (warp, &o.warp) {
                 (Some(a), Some(b)) => arc_eq(a, b),
                 (None, None) => true,
@@ -534,11 +540,17 @@ impl PartialEq for Shape {
 
 impl Shape {
     pub fn filled(path: Path, fill: Paint) -> Shape {
-        Shape { path: Arc::new(path), fill: Some(fill), stroke: None, fill_rule: FillRule::NonZero, merge: false, warp: None }
+        Shape { path: Arc::new(path), fill: Some(fill), stroke: None, fill_rule: FillRule::NonZero, merge: false, warp: None, primitive: None }
     }
     pub fn with_stroke(mut self, color: Rgba, width: f32) -> Shape {
         self.stroke = Some(Stroke::new(color, width));
         self
+    }
+    /// The Rectangle or Oval Primitive this shape still is (ADR 0142): a drawing object whose
+    /// outline is the one its parameters draw. An outline edited since, a raw shape or a warped
+    /// one is an ordinary shape, whatever parameters it still carries.
+    pub fn live_primitive(&self) -> Option<primitive::Primitive> {
+        self.primitive.filter(|p| !self.merge && self.warp.is_none() && p.draws(&self.path))
     }
 }
 
