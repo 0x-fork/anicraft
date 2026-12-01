@@ -1058,7 +1058,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 }
             });
             ui.separator();
-            for id in ["modify.convert_to_symbol", "modify.break_apart", "modify.group", "modify.ungroup"] {
+            for id in ["modify.convert_to_symbol", "modify.break_apart", "modify.break_apart_to_layers", "modify.distribute_to_layers", "modify.distribute_to_keyframes", "modify.group", "modify.ungroup"] {
                 crate::menus::cmd_item(app, ui, id);
             }
             // Modify › Combine Objects (ADR 0073), as in Animate's menu.

@@ -3064,6 +3064,16 @@ impl App {
                     crate::envelope::select(self, 1);
                 }
             }
+            Some("soundtrim") => {
+                // The beat as a stream with in and out points, cut in two at the playhead, its
+                // envelope editor open on the first half (ADR 0140).
+                if self.import_demo_beat() {
+                    self.run("sound.set", json!({"frame": 0, "sync": "stream", "in_sec": 0.25, "out_sec": 1.5, "effect": "fade_out"}));
+                    self.run("sound.split", json!({"frame": 14}));
+                    self.run("timeline.goto", json!({"frame": 6}));
+                    crate::envelope::open(self);
+                }
+            }
             Some(which @ ("hints" | "hintsend")) => {
                 // A square shape-tweening into a circle on a new layer, with three shape hints:
                 // a placed on both keyframes, b on the first only, c just added (unplaced).
@@ -3903,6 +3913,36 @@ impl App {
                     _ => trn!("Pasted {n} frame — {undo} to undo", "Pasted {n} frames — {undo} to undo", n, undo = self.undo_key()),
                 });
             }
+            "timeline.reverse_frames" => {
+                let (from, to) = (v["from"].as_u64().unwrap_or(0) + 1, v["to"].as_u64().unwrap_or(0) + 1);
+                self.status_ok(tr!("Reversed frames {from} to {to} — {undo} to undo", from = from, to = to, undo = self.undo_key()));
+            }
+            "timeline.convert_to_frame_by_frame" => {
+                let n = v["keyframes"].as_u64().unwrap_or(0);
+                self.status_ok(trn!("Converted the tween to {n} keyframe — {undo} to undo", "Converted the tween to {n} keyframes — {undo} to undo", n, undo = self.undo_key()));
+            }
+            "modify.distribute_to_keyframes" => {
+                let n = v["keyframes"].as_array().map_or(0, Vec::len) as u64;
+                self.status_ok(trn!("Distributed to {n} keyframe — {undo} to undo", "Distributed to {n} keyframes — {undo} to undo", n, undo = self.undo_key()));
+            }
+            "modify.layers_to_symbol" => {
+                let name = v["name"].as_str().unwrap_or_default();
+                self.status_ok(tr!("The layers are now the symbol “{name}” — {undo} to undo", name = name, undo = self.undo_key()));
+            }
+            "modify.break_apart_to_layers" => {
+                let n = v["layers"].as_array().map_or(0, Vec::len) as u64;
+                // What layers can't carry is said (the instance's filters, its blend mode, …).
+                let left: Vec<String> = v["left_out"].as_array().map(|a| a.iter().filter_map(|x| x.as_str()).map(|x| crate::i18n::t_dyn(x).to_string()).collect()).unwrap_or_default();
+                if left.is_empty() {
+                    self.status_ok(trn!("The symbol is now {n} layer in a folder — {undo} to undo", "The symbol is now {n} layers in a folder — {undo} to undo", n, undo = self.undo_key()));
+                } else {
+                    self.status_err(tr!("The symbol is now layers, without: {what} — {undo} to undo", what = left.join("; "), undo = self.undo_key()));
+                }
+            }
+            "sound.split" => {
+                let frame = v["second"]["keyframe"].as_u64().unwrap_or(0) + 1;
+                self.status_ok(tr!("Split the sound at frame {frame} — {undo} to undo", frame = frame, undo = self.undo_key()));
+            }
             "plugin.run" | "plugin.install" | "plugin.remove" | "plugin.reload" => crate::plugins_ui::status(self, id, v),
             id if id.starts_with("macro.") => crate::macros_ui::done(self, id, v),
             id if id.starts_with("text.") => self.text_note(v),
@@ -4203,6 +4243,10 @@ impl App {
         // Shift+F5 and Shift+F6 with no frame selection act on every layer at the playhead, as
         // F5 does (#438).
         if let Some(p) = timeline::remove_key_params(self, id) {
+            self.request(id, p);
+            return;
+        }
+        if let Some(p) = timeline::frame_ops_params(self, id) {
             self.request(id, p);
             return;
         }
