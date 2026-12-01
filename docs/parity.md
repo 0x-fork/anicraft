@@ -47,12 +47,12 @@ AniCraft is an independent, open-source project, and is not affiliated with or e
 | Video | 2 | 2 | 2 | 2 |
 | Interactivity and scripting | 6 | 4 | 5 | 3 |
 | Publishing and export | 11 | 2 | 3 | 7 |
-| Import formats | 6 | 3 | 6 | 2 |
+| Import formats | 6 | 4 | 5 | 2 |
 | Assets and sharing | 4 | 1 | 2 | 4 |
 | Accessibility | 4 | 2 | 1 | 0 |
 | Preferences and shortcuts | 6 | 2 | 0 | 1 |
 | Automation | 4 | 2 | 1 | 1 |
-| **All** | **205** | **56** | **60** | **27** |
+| **All** | **205** | **57** | **59** | **27** |
 
 The counts are of the rows below, so they weigh a small feature like a large one. The backlog,
 not this table, says what matters most.
@@ -446,7 +446,7 @@ The **Headless** column at the end of each table says whether `anicraft-cli` and
 | SWF artwork | **missing** | Needs a clean-room and licence decision first (P-048; [#172](https://github.com/storytold/anicraft/issues/172)). |
 | SVG | **done** | [ADR 0021](adr/0021-svg-clips-masks-text.md). Missing: matching the stage to the SVG ([#155](https://github.com/storytold/anicraft/issues/155), P-038). |
 | PNG, JPEG | **done** | |
-| GIF (animated, as frames), BMP, WebP, TIFF | **missing**? | PNG and JPEG are read; no reader for the others was found (P-037). |
+| GIF (animated, as frames), BMP, WebP, TIFF | **partial** | BMP, WebP and GIF import as still bitmaps (first frame only for animated GIF and WebP; animated GIF frames also import through `file.import_video` via ffmpeg). Missing: native animated GIF/WebP frame import and TIFF (P-037). |
 | Image sequences as frames | **partial**? | Files dropped together are routed by type ([ADR 0059](adr/0059-files-from-the-desktop-recent-files-and-start-screen.md)); numbered files becoming successive keyframes was not verified (P-037). |
 | Illustrator files, with layers | **won't do** as such | A proprietary format. SVG and the vector clipboard (P-038) are the route. |
 | Photoshop files, with layers | **missing** | The layer format is documented publicly; a candidate through craft-libs (P-038). |
