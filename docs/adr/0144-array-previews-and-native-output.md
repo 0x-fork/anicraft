@@ -42,14 +42,23 @@ timeline animation for supported layouts.
   uses it to map eased angular progress to distance along the fitted path. Explicit
   timing can also carry signed rotation independent of the authored Rotation track.
   A linearly paced Circle can need `exact_path_affine` alone.
-* **Version by need.** The `.anicraft` writer chooses v5 when any saved tween has
-  `path_timing` or `exact_path_affine`. The scan includes every scene and Library Symbol
-  timeline, including definitions referenced through other Symbols. Otherwise the writer
-  uses v4 for mixed armatures or v3 for the base format, including ordinary motion paths.
-  A reader with a lower ceiling refuses a newer envelope with a version error. Using the
-  lowest sufficient version keeps ordinary files available to earlier builds. An explicit
-  Straighten Path clears `path_timing` along with the path and keeps the tween's affine
-  opt-in for a later path.
+* **Extending an explicitly timed path.** The former endpoint stays pinned to its frame.
+  `path_timing.end_frame` records that pin as the end of the original explicit pacing
+  and turn. Appended legs use their own X/Y keys for timing, so repeated extensions keep
+  the poses on the original leg.
+* **Version by need.** The `.anicraft` writer chooses the lowest version that preserves
+  every feature in the document. The scan includes all scene and Library Symbol timelines,
+  including definitions referenced through other Symbols.
+  * **v6** is required when a saved tween has `path_timing.end_frame`. A v5 reader would
+    otherwise ignore the boundary and apply explicit timing over the extended range,
+    changing the original animation. The v6 envelope makes v5 readers refuse the file
+    with a version error.
+  * **v5** is sufficient for `path_timing` without that boundary or `exact_path_affine`.
+  * **v4** is required for mixed armatures when neither motion feature needs a later version.
+  * **v3** is the base format, including ordinary motion paths.
+
+  Straighten Path clears `path_timing` and its boundary along with the path. The tween
+  keeps its affine opt-in for a later path.
 
 ## Preview, history and interruption
 
@@ -104,6 +113,5 @@ multiple instances and a separate path-timing editor. Radial Distribution accept
 eases. Back, Bounce and Elastic are refused for that family. Timeline conversion also
 refuses property combinations it cannot preserve, including some animated scales that cross
 zero and some pivot and filter changes. Explicit path timing still has editing edge cases.
-Extending a timed path can retime earlier frames, and non-uniform or reflected placement
-can change the evaluated pacing or turn. Splitting an inward Spiral while it is stationary
-at zero radius can lose its remaining path-driven rotation.
+Non-uniform or reflected placement can change the evaluated pacing or turn. Splitting an
+inward Spiral while it is stationary at zero radius can lose its remaining path-driven rotation.
