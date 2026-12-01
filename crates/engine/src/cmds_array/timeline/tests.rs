@@ -1,6 +1,6 @@
 use super::*;
 use crate::format;
-use anicraft_doc::{ColorTransform, ElementId, Layer, MotionTween, Rgba, evaluate_layer_elements};
+use anicraft_doc::{ColorTransform, ElementId, Layer, MotionTween, Rgba, SymbolId, evaluate_layer_elements};
 
 fn source() -> Session {
     let mut s = Session::default();
@@ -385,13 +385,57 @@ fn radial_exact_affine_survives_native_span_edits_and_round_trip() {
         reopened.execute("timeline.resize_span", &json!({"frame": 0, "frames": 97})).unwrap();
         assert!(pose(&reopened, 20).distance(edited) < 0.001);
         let cut = pose(&reopened, 24);
+        let later = pose(&reopened, 60);
         reopened.execute("motion.split", &json!({"frame": 24})).unwrap();
         assert!(pose(&reopened, 24).distance(cut) < 0.03);
         let tail = pose(&reopened, 60);
+        assert!(tail.distance(later) < 0.03);
         let saved = format::to_json(&reopened.doc).unwrap();
+        let wire: Value = serde_json::from_str(&saved).unwrap();
+        assert_eq!(wire["version"], 5);
+        let keys = wire["document"]["scenes"][0]["timeline"]["layers"][0]["keyframes"].as_array().unwrap();
+        assert_eq!(keys.len(), 2);
+        for key in keys {
+            let motion = &key["motion"];
+            assert_eq!(motion["exact_path_affine"], true);
+            assert_eq!(motion.get("path_timing").is_some(), spiral);
+        }
         let reopened = Session::new(format::from_json(&saved).unwrap());
         assert_eq!(pose(&reopened, 60), tail);
     }
+}
+
+#[test]
+fn duplicating_a_nested_symbol_keeps_its_spiral_timing_and_target() {
+    let mut s = source();
+    let inner = s.execute("modify.convert_to_symbol", &json!({"name": "Animated"})).unwrap()["symbol"].as_u64().unwrap();
+    s.execute("modify.convert_to_symbol", &json!({"name": "Outer"})).unwrap();
+    s.execute("symbol.edit", &json!({"symbol": inner})).unwrap();
+    s.execute("edit.select_all", &json!({})).unwrap();
+    let mut params = circle(-720.0);
+    params["closed_loop"] = json!(false);
+    params["spiral_offset"] = json!(32);
+    params["rotate"] = json!(true);
+    s.execute("array.create_timeline", &params).unwrap();
+    assert_eq!(format::version_for(&s.doc), 5, "the only extended tween is in the nested Symbol");
+    let original_key = &layer(&s).keyframes[0];
+    let original_target = original_key.motion.as_ref().unwrap().target;
+    let frames = [0, 10, 24, 38, 48];
+    let expected = frames.map(|frame| at(&s, frame).transform);
+
+    let copy = s.execute("library.duplicate", &json!({"symbol": inner})).unwrap()["symbol"].as_u64().unwrap();
+    let saved = format::to_json(&s.doc).unwrap();
+    let doc = format::from_json(&saved).unwrap();
+    let copied_layer = &doc.symbol(SymbolId(copy)).unwrap().timeline.layers[0];
+    let key = &copied_layer.keyframes[0];
+    let motion = key.motion.as_ref().unwrap();
+    assert_ne!(motion.target, original_target);
+    assert_eq!(motion.target, key.elements[0].id);
+    let wire = serde_json::to_value(motion).unwrap();
+    assert_eq!(wire["exact_path_affine"], true);
+    assert!(wire.get("path_timing").is_some());
+    let poses = frames.map(|frame| evaluate_layer_elements(copied_layer, frame).unwrap().1[0].transform);
+    assert_eq!(poses, expected);
 }
 
 #[test]

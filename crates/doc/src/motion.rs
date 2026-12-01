@@ -1505,9 +1505,19 @@ impl MotionTween {
                 let (cmd, _) = op.walk().locate(op.distance(f));
                 tail.pins = self.live_pins().into_iter().filter(|q| q.frame > frame && q.anchor as usize >= cmd).map(|q| Pin { frame: q.frame - frame, anchor: q.anchor + 1 - cmd as u32 }).collect();
                 tail.path = Some(p);
-                if let Some((a, b)) = self.position_range().filter(|(a, b)| a < b) {
+                if let Some(timing) = &self.path_timing
+                    && let Some((a, b)) = self.position_range().filter(|(a, b)| a < b)
+                {
+                    if frame < a {
+                        // The synthetic keys at zero would start explicit timing during the hold.
+                        for p in [Property::X, Property::Y] {
+                            if let Some(track) = tail.track_mut(p) {
+                                track.keys.remove(0);
+                            }
+                        }
+                    }
                     let time = (f - a as f32) / (b - a) as f32;
-                    tail.path_timing = self.path_timing.as_ref().and_then(|timing| timing.tail(time, op.progress(f)));
+                    tail.path_timing = timing.tail(time, op.progress(f));
                 }
             }
             // Past the path's end: the object holds where the path ended.
@@ -1835,6 +1845,30 @@ mod tests {
             let original = motion.apply(&base, frame as f32);
             let split = tail.apply(&pose, (frame - cut) as f32);
             assert!(original.transform.translation().distance(split.transform.translation()) < 0.05);
+            for (a, b) in original.transform.m[..4].iter().zip(&split.transform.m[..4]) {
+                assert!((a - b).abs() < 0.001, "frame {frame}: {a} vs {b}");
+            }
+        }
+    }
+
+    #[test]
+    fn splitting_before_explicit_path_motion_preserves_the_initial_hold() {
+        let base = el(1, 0.0, 0.0);
+        let props = Props::of(&base);
+        let mut motion = MotionTween::new(base.id);
+        assert!(motion.set_path(&s_path(), &props, 12));
+        for p in [Property::X, Property::Y] {
+            motion.track_mut(p).unwrap().keys[0].frame = 4;
+        }
+        assert!(motion.set_path_timing(vec![(0.0, Easing::QuadIn)], -360.0));
+
+        let cut = 2;
+        let tail = motion.split_at(&props, cut);
+        let pose = motion.apply(&base, cut as f32);
+        for frame in cut..=12 {
+            let original = motion.apply(&base, frame as f32);
+            let split = tail.apply(&pose, (frame - cut) as f32);
+            assert!(original.transform.translation().distance(split.transform.translation()) < 0.002, "frame {frame}");
             for (a, b) in original.transform.m[..4].iter().zip(&split.transform.m[..4]) {
                 assert!((a - b).abs() < 0.001, "frame {frame}: {a} vs {b}");
             }
