@@ -428,9 +428,10 @@ Radial distribution supports an explicit
 Closed Loop and open arcs with a signed sweep, spiral offset and two-axis centre drift. Its stage
 controller has Centre, Start, End and Drift handles, a draggable drift bar and a curved guide.
 
-**Future session recovery.** A graphics-backend restart recovers unsaved document edits, but an
-active Array draft and its session Undo/Redo history are lost. Restore the draft and both history
-branches with the original source in the recovered document. See [Array graphics recovery](array-panel-design.md#graphics-backend-restart).
+**Future session recovery.** Recovery copies can restore unsaved committed edits after a graphics
+failure. An active Array draft and its session Undo/Redo history are lost. Restore the draft and
+both history branches with the original source in the recovered document. See
+[Array graphics recovery](array-panel-design.md#graphics-backend-restart).
 
 | Dimension | Status |
 |---|---|

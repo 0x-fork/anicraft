@@ -82,10 +82,11 @@ according to the earlier choice. A discarded draft can still be reopened while i
 
 ### Graphics-backend restart
 
-Graphics recovery saves the document state, including unsaved document edits and committed
-Arrays. An active Array draft and its session Undo/Redo history are lost when AniCraft restarts
-on another graphics backend. Restoring both with the original source and document is deferred
-to [session-recovery work](roadmap.md).
+Recovery copies contain committed artwork, including unsaved document edits and committed
+Arrays. When [graphics recovery](adr/0092-surviving-gpu-failures-and-motion-editor-filter-tracks.md)
+reopens the window, the active Array draft and its Undo/Redo history are lost. If a crash
+interrupts recovery, the last autosave can offer back the committed edits it captured.
+Restoring the draft and its history is deferred to [session-recovery work](roadmap.md).
 
 ### Remembering versus resetting
 

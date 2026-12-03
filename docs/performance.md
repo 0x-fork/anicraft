@@ -551,17 +551,6 @@ failed in the parallel workspace run at the assertion that submissions wait betw
 The test passed in a process by itself. The rest of the workspace suite and the exhaustive
 command fuzzer passed separately.
 
-To exercise the failing paint path separately, run a **debug build** with isolated logs and
-recovery files. The fixture destroys AniCraft's test device just before the painter runs.
-The replacement process should open the **Recover unsaved work** dialog. The Vulkan and
-Direct3D 12 runs showed the staging-buffer panic, followed by the handoff before cleanup could
-unwind further. The recovery copy contains the source artwork and its filters.
-
-```powershell
-$env:ANICRAFT_LOG_DIR = "$pwd\target\array-gpu-loss-logs"
-$env:ANICRAFT_RECOVERY_DIR = "$pwd\target\array-gpu-loss-recovery"
-cargo run --locked -- --renderer vulkan --open array-gpu-loss-probe --screenshot shots/array-gpu-recovery.png
-```
 ### Gradient selection stipple (#295)
 
 The selection overlay inverts the artwork's 256-entry gradient ramp with alpha ignored. It
