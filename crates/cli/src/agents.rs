@@ -46,9 +46,11 @@ pub fn read_settings(dir: &Path) -> (AgentSettings, Option<String>) {
     let read = match std::fs::File::open(&path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return (AgentSettings::default(), None),
         Err(e) => Err(e.to_string()),
-        Ok(file) => file.take(MAX_SETTINGS + 1).read_to_string(&mut text).map_err(|e| e.to_string()).and_then(|n| {
-            if n as u64 > MAX_SETTINGS { Err(format!("longer than {} KiB", MAX_SETTINGS / 1024)) } else { Ok(()) }
-        }),
+        Ok(file) => file
+            .take(MAX_SETTINGS + 1)
+            .read_to_string(&mut text)
+            .map_err(|e| e.to_string())
+            .and_then(|n| if n as u64 > MAX_SETTINGS { Err(format!("longer than {} KiB", MAX_SETTINGS / 1024)) } else { Ok(()) }),
     };
     match read.and_then(|()| serde_json::from_str::<AgentSettings>(text.trim_start_matches('\u{feff}')).map_err(|e| e.to_string())) {
         Ok(settings) => (settings, None),
@@ -103,11 +105,14 @@ impl WindowLink {
                 Err(e) => return Ok(mcp::text_result(&Value::String(format!("Couldn't reach the AniCraft window: {e}. Try again.")), true)),
             }
         }
-        let Some(c) = client.as_mut() else { return Ok(mcp::text_result(&Value::String("Couldn't reach the AniCraft window. Try again.".into()), true)) };
+        let Some(c) = client.as_mut() else {
+            return Ok(mcp::text_result(&Value::String("Couldn't reach the AniCraft window. Try again.".into()), true));
+        };
         match c.call("tools.call", json!({"name": name, "arguments": args})) {
             Ok(result) => Ok(result),
             Err(e) if c.is_broken() => {
-                let what = if mcp::tool_changes_document(name) { " It may have been made: check with anicraft_document before trying again." } else { "" };
+                let what =
+                    if mcp::tool_changes_document(name) { " It may have been made: check with anicraft_document before trying again." } else { "" };
                 Ok(mcp::text_result(&Value::String(format!("The connection to AniCraft broke ({e}).{what}")), true))
             }
             Err(e) => Err(e),
