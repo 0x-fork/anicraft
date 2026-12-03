@@ -1377,10 +1377,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         if ready == keys.len() {
             app.stage_cache.shown_state = Some(state);
             app.stage_cache.shown_frame = Some(target_frame);
-            // The view is whole: tiles of other states and zooms were only standing in for
-            // it, so their textures go now instead of when 192 newer ones have pushed them out.
+            // Prune obsolete textures once the view is whole. An Array edit can reuse
+            // a tile keyed by its contents even when that tile belongs to an older set.
             if let Some(set) = set {
-                app.stage_cache.tiles.retain(|t| t.set == set);
+                app.stage_cache.tiles.retain(|t| t.set == set || keys.contains(&t.key));
             }
         } else if !zooming && app.stage_cache.service.as_ref().is_some_and(|s| !s.has_thread()) {
             // No render thread tells us when the rest is ready: it is drawn next frame.
@@ -5971,6 +5971,76 @@ mod pasteboard_tests {
         assert!(app.stage_cache.tiles.iter().all(|t| t.tex.id() != old_id), "the completed view must evict the old zoom's textures");
     }
 
+
+    #[test]
+    fn complete_stage_view_keeps_a_reused_array_tile_across_picture_sets() {
+        let ctx = egui::Context::default();
+        ctx.options_mut(|o| o.max_passes = std::num::NonZeroUsize::MIN);
+        let mut s = anicraft_engine::Session::default();
+        s.doc.stage.width = 2 * TILE;
+        s.doc.stage.height = 256;
+        s.aids.show_grid = false;
+        // The right tile has artwork that the Array never touches.
+        s.execute("draw.rect", &json!({"x": 620, "y": 80, "w": 60, "h": 40, "fill": "#ff0000", "stroke": null})).unwrap();
+        s.execute("draw.rect", &json!({"x": 100, "y": 80, "w": 24, "h": 14, "fill": "#0000ff", "stroke": null})).unwrap();
+        s.execute("modify.convert_to_symbol", &json!({"name": "Array source"})).unwrap();
+        let mut app = App::with_context(&ctx, s, Some(std::path::PathBuf::from("unused.png")));
+        app.prefs.stage_renderer = crate::prefs::StageRenderer::Cpu;
+        app.prefs.render_mode = RenderMode::Immediate;
+        app.view.fit = false;
+        app.view.zoom = 1.0;
+        app.view.clip_to_stage = true;
+        app.stage_cache.service = Some(RenderService::without_thread(32 * 1024 * 1024));
+
+        let frame = |app: &mut App, needed| {
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1280.0, 640.0))), ..Default::default() };
+            let mut out = ctx.run_ui(input, |ui| show(app, ui));
+            out.textures_delta.clear();
+            assert_eq!(app.stage_cache.ready, (needed, needed), "all visible jobs were ready before picture-set pruning");
+            out
+        };
+        let painted = |out: &egui::FullOutput, id| out.shapes.iter().any(|shape| {
+            matches!(&shape.shape, egui::Shape::Mesh(mesh) if mesh.texture_id == id)
+        });
+        let right = |app: &App| app.stage_cache.tiles.iter().find(|t| t.rect[0] == TILE as f32).map(|t| (t.key, t.set, t.tex.id()));
+
+        frame(&mut app, 2);
+        let ordinary = right(&app).unwrap();
+        app.s.execute("element.translate", &json!({"dx": 8, "dy": 0})).unwrap();
+        let edited = frame(&mut app, 2);
+        let updated = right(&app).unwrap();
+        assert_ne!(updated.0, ordinary.0, "ordinary tiles are keyed by document state");
+        assert!(painted(&edited, updated.2));
+        assert!(app.stage_cache.tiles.iter().all(|t| t.set != ordinary.1), "prune obsolete ordinary textures");
+
+        let mut params = json!({"mode": "linear", "count": 3, "start_x": 120, "start_y": 100, "dx": 32, "dy": 0});
+        app.s.preview_array(&params).unwrap();
+        frame(&mut app, 2);
+        let generation = app.s.array_translation_generation().unwrap();
+        let reused = right(&app).unwrap();
+        for dx in [72, 110] {
+            let state = app.s.state;
+            let left = app.stage_cache.tiles.iter().find(|t| t.rect[0] == 0.0).unwrap().key;
+            params["dx"] = json!(dx);
+            app.s.preview_array(&params).unwrap();
+            assert_ne!(app.s.state, state);
+            assert_eq!(app.s.array_translation_generation(), Some(generation));
+            let edited = frame(&mut app, 2);
+            let changed = app.stage_cache.tiles.iter().find(|t| t.rect[0] == 0.0).unwrap();
+            assert_ne!(changed.key, left, "the tile intersecting moved copies needs a new key");
+            assert_ne!(changed.set, reused.1, "the visible jobs now belong to a newer picture set");
+            assert!(painted(&edited, changed.tex.id()), "the edited tile must be painted");
+            assert!(painted(&edited, reused.2), "the ready right tile must be painted even though its set is older");
+            assert_eq!(right(&app), Some(reused));
+            assert_eq!(app.stage_cache.tiles.len(), app.stage_cache.ready.1, "superseded textures must be pruned");
+        }
+
+        // A pan that hides the right tile ends its cross-set retention.
+        app.view.pan.x += 700.0;
+        let panned = frame(&mut app, 1);
+        assert!(!painted(&panned, reused.2));
+        assert!(right(&app).is_none());
+    }
 
     #[test]
     fn ordinary_stage_grid_off_keeps_one_placeholder_until_opaque_replacement() {
