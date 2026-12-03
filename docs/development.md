@@ -50,6 +50,23 @@ skip without either; `ANICRAFT_TEST_GPU=software` forces the software adapter an
 `WGPU_BACKEND=dx12|vulkan|metal` picks the backend. `cargo run --release -p anicraft-gpu
 --example gpu_bench` prints timings and parity.
 
+## The Animate corpus
+
+Most of the importer's tests read the hand-written packages in `crates/xfl/tests/corpus/` (ADR
+0035). Where no public description of the format is precise enough to write a file by hand
+(motion tweens first, P-023), the tests read documents Animate saved:
+[storytold/anicraft-corpus](https://github.com/storytold/anicraft-corpus). A committed script
+there (`tools/animate-jsfl/generate.jsfl`) builds each case from scratch; a person on the team
+runs it in Animate with their own licence and commits the `.fla`, an `expect.json` of what the
+script built, and Animate's pictures of chosen frames (the clean-room standard, §4.3). Agents
+write and review the script but never run it or operate Animate.
+
+* Tests check the model against `expect.json` (the script's own inputs). They don't compare
+  pixels with Animate's pictures or fit anything to them until craft-contrib decides how
+  measurements from a proprietary app's output may be used (clean-room standard, §2.3).
+* AniCraft will pin the corpus by commit and check every file against its `SHA256SUMS`, like
+  the other apps' corpora; a new case is a row in the generator's `CASES` table.
+
 ## CI
 
 Every workflow calls the suite's shared workflows in `storytold/craft-common-actions`, which
