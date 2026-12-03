@@ -554,7 +554,11 @@ fn body(tm: &mut TestMovie, plugins: &anicraft_engine::plugins::Registry, out: &
     {
         let password = focused_block(tm).and_then(|t| t.field.as_ref().map(|f| f.lines == anicraft_engine::doc::LineType::Password)).unwrap_or(false);
         let purpose = if password { egui::IMEPurpose::Password } else { egui::IMEPurpose::Normal };
-        ctx.output_mut(|o| o.ime = Some(egui::output::IMEOutput { purpose, rect: r, cursor_rect: egui::Rect::from_min_size(r.left_bottom(), egui::vec2(1.0, 1.0)), should_interrupt_composition: false }));
+        // One input-method context per focused field and purpose: its generation changes when another
+        // field takes the keyboard.
+        let generation = egui::Id::unique((&tm.movie.state.focus, password)).value();
+        let ime = egui::output::IMEOutput::new(surface_id(), generation, purpose, r, egui::Rect::from_min_size(r.left_bottom(), egui::vec2(1.0, 1.0)));
+        ctx.output_mut(|o| o.ime = Some(ime));
     }
     // ---- time: the document's frame rate, kept by the sound while it plays ----
     if !tm.paused {
