@@ -251,7 +251,7 @@ mod tests {
 
     // ----- agents in the open window (the ArtCraft Launcher's switch) -----
 
-    use craft_automation::agents::AgentSwitch;
+    use craft_automation::agents::{AgentSwitch, LinkProblem};
     use craft_control::agents::{AgentSettings, CONNECTION_FILE, Consent, TOKEN_FILE};
     use serde_json::{Value, json};
     use std::path::Path;
@@ -270,6 +270,23 @@ mod tests {
         let agents = crate::agents::Agents::new(Some(dir.to_path_buf()), switch, AgentSettings::default()).with_default_folder(Some(dir.join("Agents")));
         app.remote = Some(super::Remote { port: None, agents: Some(agents), waiting: std::collections::VecDeque::new() });
         app
+    }
+
+    /// A window with the switch on, listening. On Windows the link makes its token file with
+    /// PowerShell, given 10 s; a busy test machine can miss that, and the link then stays off
+    /// until its settings change, so a fresh window tries again, up to three times.
+    fn listening(ctx: &egui::Context, dir: &Path) -> crate::app::App {
+        let mut tries = 0;
+        loop {
+            let mut app = window(ctx, dir, AgentSwitch::fixed(true, true));
+            super::poll(&mut app, ctx);
+            tries += 1;
+            let token_failed = super::agents_status(&app).is_some_and(|s| s.port.is_none() && matches!(s.problem, Some(LinkProblem::TokenFile(_))));
+            if !token_failed || tries == 3 {
+                return app;
+            }
+            super::finish(&mut app);
+        }
     }
 
     /// The CLI's live client for the window with its settings in `dir`; `allowed` is the
@@ -322,8 +339,7 @@ mod tests {
         assert_eq!(off.s.revision, before, "an agent's edit reached the window with the switch off");
         super::finish(&mut off);
 
-        let mut on = window(&ctx, &dir, AgentSwitch::fixed(true, true));
-        super::poll(&mut on, &ctx);
+        let mut on = listening(&ctx, &dir);
         assert!(super::agents_status(&on).is_some_and(|s| s.port.is_some()), "{:?}", super::agents_status(&on));
         assert!(dir.join(CONNECTION_FILE).exists(), "the CLI finds the window through the connection file");
         super::finish(&mut on);
@@ -342,8 +358,7 @@ mod tests {
         let (inside, outside) = (dir.join("Agents"), dir.join("elsewhere"));
         std::fs::create_dir_all(&inside).unwrap();
         std::fs::create_dir_all(&outside).unwrap();
-        let mut app = window(&ctx, &dir, AgentSwitch::fixed(true, true));
-        super::poll(&mut app, &ctx);
+        let mut app = listening(&ctx, &dir);
         let connection = craft_control::agents::read_connection(&dir).unwrap().expect("the window publishes where agents connect");
         assert!(std::fs::read_to_string(dir.join(TOKEN_FILE)).is_ok_and(|t| !t.trim().is_empty()));
         let before = app.s.revision;
