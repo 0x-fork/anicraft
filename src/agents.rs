@@ -109,6 +109,12 @@ impl Agents {
         self.roots = Some(Arc::new(roots));
     }
 
+    /// Whether agent calls may run now: the link runs and its folders are open. Once it stops
+    /// (the launcher's switch turned off), calls already queued must not run.
+    pub fn accepting(&self) -> bool {
+        self.channel.is_some() && self.roots.is_some()
+    }
+
     /// The next agent tool call to queue with the control port's. `hello` and `tools.list` are
     /// answered here; a call that can't run is answered and skipped.
     pub fn next_call(&mut self) -> Option<control::Request> {
@@ -136,7 +142,7 @@ impl Agents {
                     let answer: control::Reply = Box::new(move |result| {
                         let _ = reply.send(result_reply(result));
                     });
-                    return Some(control::Request::new(name.to_string(), arguments, roots, deadline, answer));
+                    return Some(control::Request::new(name.to_string(), arguments, roots, deadline, answer).from_agent());
                 }
                 other => {
                     // i18n-exempt: the protocol's English, read by the agent

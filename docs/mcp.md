@@ -52,7 +52,10 @@ page for them in Preferences yet.
 
 ## The two folders an assistant may use
 
-`mcp` does not start without both of these (it prints why and exits with code 2):
+`mcp` does not start without both of these (it prints why and exits with code 2), except plain
+`mcp` with the suite's `AI-MCP` flag on (above): it then keeps to the agent folders while AI agents
+are on, and without roots touches no file otherwise. Roots given to it are used for a session of its
+own:
 
 | Flag | The assistant's commands may |
 |---|---|

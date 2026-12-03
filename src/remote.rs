@@ -102,6 +102,16 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
     }
     if let Some(agents) = r.agents.as_mut() {
         agents.sync(ctx);
+        if !agents.accepting() && r.waiting.iter().any(control::Request::is_agent) {
+            // Agents were let out while their calls waited (a drag held an edit back): refuse
+            // them unrun. The control port's calls stay queued.
+            let (agent, port): (VecDeque<_>, VecDeque<_>) = r.waiting.drain(..).partition(control::Request::is_agent);
+            r.waiting = port;
+            for req in agent {
+                // i18n-exempt: the protocol's English, read by the agent
+                req.refuse("AI agents were turned off in the ArtCraft Launcher before this call ran, so it was not run.");
+            }
+        }
         while let Some(req) = agents.next_call() {
             r.waiting.push_back(req);
         }
@@ -366,6 +376,38 @@ mod tests {
         assert!(answer["write_folder"].as_str().is_some_and(|f| Path::new(f).ends_with("Agents")), "{folders}");
         // The person's own work in the window is not limited.
         assert!(app.s.execute("file.save_as", &json!({"path": outside.join("mine.anicraft"), "confirm": true})).is_ok());
+        super::finish(&mut app);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// An agent's edit still queued (a drag held it back) when the switch turns agents off is
+    /// refused unrun; a control port's call queued with it still runs.
+    #[test]
+    fn queued_agent_calls_do_not_run_once_the_switch_turns_off() {
+        use anicraft_cli::control::{Reply, Request};
+        let ctx = egui::Context::default();
+        let dir = folder("queued");
+        let mut app = window(&ctx, &dir, AgentSwitch::fixed(true, false));
+        let call = |agent: bool| {
+            let (tx, rx) = std::sync::mpsc::channel();
+            let reply: Reply = Box::new(move |result| {
+                let _ = tx.send(result);
+            });
+            let args = json!({"command": "draw.rect", "params": {"x": 1, "y": 1, "w": 9, "h": 9}});
+            let roots = std::sync::Arc::new(anicraft_engine::access::Roots::none());
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+            let req = Request::new("anicraft_run".into(), args, roots, deadline, reply);
+            (if agent { req.from_agent() } else { req }, rx)
+        };
+        let ((agent, agent_answer), (port, port_answer)) = (call(true), call(false));
+        let r = app.remote.as_mut().unwrap();
+        r.waiting.push_back(agent);
+        r.waiting.push_back(port);
+        super::poll(&mut app, &ctx);
+        let refused = agent_answer.try_recv();
+        assert!(refused.as_ref().is_ok_and(|r| r.as_ref().is_err_and(|e| e.contains("turned off"))), "{refused:?}");
+        assert!(port_answer.try_recv().is_ok_and(|r| r.is_ok()), "the control port's call was dropped");
+        assert_eq!(app.s.history().undo_len(), 1, "only the control port's edit ran");
         super::finish(&mut app);
         let _ = std::fs::remove_dir_all(dir);
     }

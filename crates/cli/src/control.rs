@@ -197,13 +197,25 @@ pub struct Request {
     roots: Arc<Roots>,
     deadline: Instant,
     reply: Reply,
+    /// It came through the agents link (the ArtCraft Launcher's switch), not the control port.
+    agent: bool,
 }
 
 impl Request {
     /// A call of the tool `name` that may use `roots` and must start before `deadline`; its
     /// answer goes to `reply`.
     pub fn new(name: String, arguments: Value, roots: Arc<Roots>, deadline: Instant, reply: Reply) -> Request {
-        Request { name, arguments, roots, deadline, reply }
+        Request { name, arguments, roots, deadline, reply, agent: false }
+    }
+    /// `self` marked as an agent's call through the agents link: the window refuses it, unrun,
+    /// once the link stops taking calls.
+    pub fn from_agent(mut self) -> Request {
+        self.agent = true;
+        self
+    }
+    /// Whether it came through the agents link.
+    pub fn is_agent(&self) -> bool {
+        self.agent
     }
     /// Whether it can change the document (and so waits for the person's own gesture to end).
     pub fn changes_document(&self) -> bool {
