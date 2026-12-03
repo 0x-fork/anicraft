@@ -23,41 +23,47 @@ AniCraft is an independent, open-source project, and is not affiliated with or e
   replaces a feature.
 * **Keeping it.** A PR that changes a feature's status changes its row here, in the same PR. A
   row that turns **done** loses its backlog id.
+* **Headless.** The Headless column and the count under the summary follow
+  [RFC-0052](https://github.com/storytold/craft-contrib/blob/main/rfcs/0052-headless-reach.md). A row is `yes`
+  only when it cites a command id from the registry.
 
 ## Summary
 
 | Area | Done (ours included) | Partial | Missing | Won't do |
 |---|---|---|---|---|
-| Workspace and panels | 23 | 5 | 4 | 2 |
-| Tools | 19 | 7 | 7 | 1 |
-| Drawing model | 16 | 3 | 4 | 0 |
+| Workspace and panels | 24 | 5 | 3 | 2 |
+| Tools | 22 | 8 | 3 | 1 |
+| Drawing model | 19 | 3 | 1 | 0 |
 | Colour | 8 | 1 | 2 | 2 |
-| Text | 8 | 5 | 5 | 2 |
-| Symbols and Library | 13 | 3 | 4 | 0 |
-| Timeline | 16 | 2 | 9 | 0 |
+| Text | 9 | 4 | 5 | 2 |
+| Symbols and Library | 15 | 3 | 2 | 0 |
+| Timeline | 20 | 3 | 4 | 0 |
 | Tweens and the Motion Editor | 12 | 2 | 4 | 0 |
 | Bones and rigging | 8 | 2 | 3 | 0 |
 | Camera | 5 | 1 | 0 | 0 |
-| Layers | 11 | 1 | 2 | 0 |
-| Filters and blends | 6 | 1 | 1 | 0 |
-| Sound | 10 | 3 | 4 | 0 |
+| Layers | 11 | 2 | 1 | 0 |
+| Filters and blends | 7 | 1 | 0 | 0 |
+| Sound | 12 | 3 | 2 | 0 |
 | Video | 2 | 2 | 2 | 2 |
 | Interactivity and scripting | 6 | 4 | 5 | 3 |
 | Publishing and export | 11 | 2 | 3 | 7 |
-| Import formats | 6 | 2 | 7 | 2 |
+| Import formats | 6 | 3 | 6 | 2 |
 | Assets and sharing | 4 | 1 | 2 | 4 |
 | Accessibility | 4 | 2 | 1 | 0 |
 | Preferences and shortcuts | 6 | 2 | 0 | 1 |
 | Automation | 4 | 2 | 1 | 1 |
-| **All** | **198** | **53** | **70** | **27** |
+| **All** | **215** | **56** | **50** | **27** |
 
 The counts are of the rows below, so they weigh a small feature like a large one. The backlog,
 not this table, says what matters most.
 
+**Headless ([RFC-0052](https://github.com/storytold/craft-contrib/blob/main/rfcs/0052-headless-reach.md)): 17 yes, 0 no (window 0, os 0, engine-gap 0), 0 partial, 331 unknown.**
+The **Headless** column at the end of each table says whether `anicraft-cli` and its MCP server (`anicraft-cli mcp`) can do the feature without the desktop window. An empty cell is `unknown`, the starting value. A row can be `yes` only when it cites a command id from the registry the CLI and the MCP server load (see the [command reference](guide/reference/commands.md)); the first rows are marked (a few more already cite ids, such as `align.match_width`, and can be checked next), and `yes` is never written without one. A checked row that isn't reachable says `no (<reach>)` or `partial (<reach>)`, where the reach is `window` (needs the desktop window, a dialog or the pointer), `os` (needs an OS or online service the engine doesn't wrap) or `engine-gap` (could be a command, isn't one yet). A `partial` row's notes also say which part a headless client can do. Update the counts here when you mark rows.
+
 ## Workspace and panels
 
-| Feature | Status | Notes |
-|---|---|---|
+| Feature | Status | Notes | Headless |
+|---|---|---|---|
 | Dockable panels: drag a tab to dock, stack, float, resize, fold | **done** | [ADR 0075](adr/0075-dockable-panels-and-workspaces.md), [ADR 0087](adr/0087-dockable-panels-second-slice.md); [workspace](guide/workspace.md). |
 | Docks collapsed to icon strips with flyouts | **done** | [ADR 0075](adr/0075-dockable-panels-and-workspaces.md). |
 | Workspace presets, saved workspaces, reset | **done** | Essentials, Animator, Designer and your own. |
@@ -79,7 +85,7 @@ not this table, says what matters most.
 | Motion Editor panel | **done** | See Tweens. |
 | Layer Depth panel | **done** | [ADR 0082](adr/0082-camera-depth-attaching-and-colour.md). |
 | Brush Library panel | **done** | [ADR 0068](adr/0068-brush-library-pressure-curves-and-the-paint-brush.md). |
-| Frame Picker panel | **missing** | P-026 ([#452](https://github.com/storytold/anicraft/issues/452)). |
+| Frame Picker panel | **done** | Window › Frame Picker ([ADR 0141](adr/0141-effects-on-a-layer-and-a-keyframe-and-the-frame-picker.md); [#452](https://github.com/storytold/anicraft/issues/452), [#656](https://github.com/storytold/anicraft/issues/656)): pictures or a list, all frames or keyframes only, labels, Create Keyframe, looping, a size slider, a pin. One panel at a time. | yes: `library.symbol_frames` lists the frames, `element.set_loop` picks one |
 | Motion Presets panel | **missing** | P-041. |
 | Components and Component Parameters panels | **won't do** | They hold a ready-made widget set for a retired runtime. Buttons, text fields and plug-ins cover the use; see Interactivity. |
 | Code Snippets panel | **missing** | P-051. The Actions panel's list of simple actions covers the commonest snippets. |
@@ -95,27 +101,27 @@ not this table, says what matters most.
 
 ## Tools
 
-| Feature | Status | Notes |
-|---|---|---|
+| Feature | Status | Notes | Headless |
+|---|---|---|---|
 | Selection | **partial** | Raw shapes, objects, marquee, bend an edge, move a corner ([ADR 0041](adr/0041-selection-tool-on-raw-drawings.md), [ADR 0044](adr/0044-selection-across-layers.md)). A marquee takes the instances and objects it touches, and View › Hide Edges hides the selection's marks ([ADR 0134](adr/0134-outside-parity-batch-zoom-outlines-and-egui-0-37.md)). Missing: a preference for the marquee to take only what it surrounds; the first-use hint about fills and outlines (P-017). |
-| Subselection | **done** | [ADR 0042](adr/0042-subselection-and-merging-everywhere.md), [ADR 0045](adr/0045-raw-points-and-raw-shapes-inside-symbols.md). |
-| Free Transform | **partial** | Scale, skew, rotate, the transformation point, a box that turns with the object ([ADR 0111](adr/0111-the-transformation-point-a-turning-box-and-layer-opacity.md)), Envelope ([ADR 0080](adr/0080-drawing-parity-leftovers.md)). Missing: Distort. Open bug: rotation on Windows and FreeBSD ([#479](https://github.com/storytold/anicraft/issues/479)), not reproduced on Windows 10 (P-005). |
+| Subselection | **done** | [ADR 0042](adr/0042-subselection-and-merging-everywhere.md), [ADR 0045](adr/0045-raw-points-and-raw-shapes-inside-symbols.md). Alt-drag an anchor pulls out mirrored curve handles ([#615](https://github.com/storytold/anicraft/issues/615)). |
+| Free Transform | **partial** | Scale, skew, rotate, the transformation point, a box that turns with the object ([ADR 0111](adr/0111-the-transformation-point-a-turning-box-and-layer-opacity.md)), Envelope ([ADR 0080](adr/0080-drawing-parity-leftovers.md)), Distort ([ADR 0142](adr/0142-distort-primitives-and-the-magic-wand.md)). Open bug: rotation on Windows and FreeBSD ([#479](https://github.com/storytold/anicraft/issues/479)), not reproduced on Windows 10 (P-005). |
 | Gradient Transform | **done** | Gradient and bitmap fills, Lock Fill. |
-| Lasso | **missing** | P-018 ([#515](https://github.com/storytold/anicraft/issues/515)). |
-| Polygon (lasso) | **missing** | P-018. |
-| Magic Wand | **missing** | P-018. |
+| Lasso | **done** | Freehand loop selection ([#515](https://github.com/storytold/anicraft/issues/515)); cuts raw shapes and selects objects wholly inside (`raw.select_area`, [ADR 0136](adr/0136-the-third-issue-batch-what-merged-what-is-held.md)). |
+| Polygon (lasso) | **done** | A mode of the Lasso (its options): click corners, double-click, Enter or the first corner closes ([#531](https://github.com/storytold/anicraft/issues/531), [ADR 0142](adr/0142-distort-primitives-and-the-magic-wand.md)). The corners go to the Lasso's command, `raw.select_area`. | yes |
+| Magic Wand | **done** | A mode of the Lasso: a click selects the joined area of near colour in a broken-apart bitmap, cut along its edge, with Threshold and Smoothing (`raw.select_wand`, [#538](https://github.com/storytold/anicraft/issues/538), [ADR 0142](adr/0142-distort-primitives-and-the-magic-wand.md)). Bitmaps up to 4096 × 4096; a very ragged edge is evened out and says so, or is refused. | yes |
 | Pen, with Add, Delete and Convert Anchor Point | **done** | [ADR 0115](adr/0115-pen-parity-and-keep-area-tweens.md). Add, delete and convert are gestures of the Pen and Subselection, not tools of their own. |
 | Text | **partial** | See Text. Typing happens in a field beside the stage, not in the block itself (P-019; [#303](https://github.com/storytold/anicraft/issues/303)). |
 | Line | **done** | |
-| Rectangle and Oval | **done** | Corner radius; the oval's start and end angle and inner radius are missing (P-020). |
-| Rectangle Primitive and Oval Primitive | **missing** | Shapes whose corners and angles stay editable after drawing (P-020). |
+| Rectangle and Oval | **done** | Corner radius. The oval's start and end angle and inner radius are the Oval Primitive's. |
+| Rectangle Primitive and Oval Primitive | **partial** | Tools whose shapes keep each corner's radius, and the oval's start angle, end angle, inner radius and Close path, editable in Properties (`draw.rect_primitive`, `draw.oval_primitive`, `modify.primitive`; [#555](https://github.com/storytold/anicraft/issues/555), [#638](https://github.com/storytold/anicraft/issues/638), [ADR 0142](adr/0142-distort-primitives-and-the-magic-wand.md)). Missing: handles on the stage for the radius and angles, and primitives read from Animate files, which open as ordinary shapes (P-020). | yes |
 | PolyStar | **done** | [ADR 0080](adr/0080-drawing-parity-leftovers.md). |
 | Pencil | **done** | Straighten, Smooth and Ink. |
 | Classic Brush | **done** | Tips, pressure, five paint modes ([ADR 0033](adr/0033-brush-tool.md), [ADR 0080](adr/0080-drawing-parity-leftovers.md)). |
 | Paint Brush (strokes with a brush look) | **partial** | [ADR 0068](adr/0068-brush-library-pressure-curves-and-the-paint-brush.md), [ADR 0093](adr/0093-tilt-textured-brushes-and-profiles-in-the-merge.md): width-profiled strokes, a brush library made of parameters. Missing: art and pattern brushes drawn from artwork (P-028). |
 | Fluid Brush | **partial** | Pressure curves, velocity, tapers and smoothing exist as Brush settings ([ADR 0068](adr/0068-brush-library-pressure-curves-and-the-paint-brush.md)); there is no separate tool. Stroke response is the complaint in [#287](https://github.com/storytold/anicraft/issues/287) and outside PR [#336](https://github.com/storytold/anicraft/issues/336) (P-028). |
 | Pressure and tilt from a tablet | **partial** | Pressure on Windows, macOS and X11. Missing: Linux Wayland (outside PR [#320](https://github.com/storytold/anicraft/issues/320)), tilt on desktop systems (the window library doesn't report it) (P-014; [#290](https://github.com/storytold/anicraft/issues/290)). |
-| Eraser, with modes and the Faucet | **done** | [ADR 0034](adr/0034-eraser-and-eyedropper.md). Pressure on the eraser is missing. |
+| Eraser, with modes and the Faucet | **done** | [ADR 0034](adr/0034-eraser-and-eyedropper.md); **Match Brush tip** shares the Brush's tip settings ([#636](https://github.com/storytold/anicraft/issues/636)). Pressure on the eraser is missing. |
 | Paint Bucket, with gap closing | **done** | [#57](https://github.com/storytold/anicraft/issues/57) can close. |
 | Ink Bottle | **done** | |
 | Eyedropper | **done** | [ADR 0034](adr/0034-eraser-and-eyedropper.md), [ADR 0109](adr/0109-shape-commands-picker-eyedropper-and-transformation-origins.md). |
@@ -134,21 +140,21 @@ not this table, says what matters most.
 
 ## Drawing model
 
-| Feature | Status | Notes |
-|---|---|---|
+| Feature | Status | Notes | Headless |
+|---|---|---|---|
 | Merge drawing: raw strokes and fills that cut and join | **done** | [ADR 0031](adr/0031-merge-drawing.md), [ADR 0041](adr/0041-selection-tool-on-raw-drawings.md), [ADR 0042](adr/0042-subselection-and-merging-everywhere.md), [ADR 0045](adr/0045-raw-points-and-raw-shapes-inside-symbols.md); [drawing](guide/drawing.md). Open bug: a hairline between merged curved fills ([#182](https://github.com/storytold/anicraft/issues/182), P-013). |
-| Object drawing | **done** | Edit inside by double-click. Editing without opening is missing ([#181](https://github.com/storytold/anicraft/issues/181)). |
+| Object drawing | **done** | Edit inside by double-click; **Create Object** in Properties or Modify › Combine Objects turns raw shapes into a drawing object ([#614](https://github.com/storytold/anicraft/issues/614)). Editing without opening is missing ([#181](https://github.com/storytold/anicraft/issues/181)). |
 | Groups, nested, edited in place | **done** | [ADR 0073](adr/0073-groups-combine-objects-and-selection-modifiers.md). |
 | Break Apart | **done** | |
-| Combine Objects: Union, Intersect, Punch, Crop | **done** | [ADR 0073](adr/0073-groups-combine-objects-and-selection-modifiers.md). One layer at a time. |
+| Combine Objects: Union, Intersect, Punch, Crop | **done** | [ADR 0073](adr/0073-groups-combine-objects-and-selection-modifiers.md), plus **Create Object** for raw shapes ([#614](https://github.com/storytold/anicraft/issues/614)). One layer at a time. |
 | Arrange (front, back, forward, backward) | **done** | |
 | Align, distribute | **done** | |
 | Match Size, Space evenly | **done** | `align.match_width`, `align.match_height`, `align.match_size`, `align.space_h`, `align.space_v` (#566). |
 | Transform: rotate 90°, flip, remove transform, scale and rotate by numbers | **done** | |
 | Envelope | **done** | [ADR 0080](adr/0080-drawing-parity-leftovers.md). Shapes and drawing objects only. |
-| Distort | **missing** | P-020. |
+| Distort | **done** | Modify › Transform › Distort: a frame with corner and side handles, Shift tapers (`modify.distort`, `modify.distort_move`, [ADR 0142](adr/0142-distort-primitives-and-the-magic-wand.md)). Shapes and drawing objects only. A gradient or bitmap fill follows a frame with parallel sides exactly; under any other it stays where it was and the status bar says so. | yes |
 | Modify › Shape: Convert Lines to Fills, Expand Fill, Soften Fill Edges | **done** | [ADR 0109](adr/0109-shape-commands-picker-eyedropper-and-transformation-origins.md). Properties repeats Convert Lines to Fills at the top of a shape's rows; with only a fill selected the button is unavailable. |
-| Modify › Shape: Smooth, Straighten, Advanced Smooth, Optimize | **missing** | P-020 ([#510](https://github.com/storytold/anicraft/issues/510)). |
+| Modify › Shape: Smooth, Straighten, Advanced Smooth, Optimize | **done** | Smooth, Straighten and Optimize Curves (`modify.smooth`, `modify.straighten`, `modify.optimize`, [#510](https://github.com/storytold/anicraft/issues/510)); Optimize says in the status bar how many curves it removed. Advanced Smooth (smooth angle below and above, strength) and Advanced Straighten are dialogs over the same commands (`modify.smooth {below, above, strength}`, [ADR 0142](adr/0142-distort-primitives-and-the-magic-wand.md)); they have no live preview. | yes |
 | Stroke styles: solid, dashed, dotted; caps, joins, miter | **done** | [ADR 0046](adr/0046-stroke-caps-joins-and-dashes.md). |
 | Stroke styles: ragged, stipple, hatched | **missing** in authoring | They import from Animate files as solid lines and the report says so† (P-032). |
 | Stroke scale modes and hairlines | **partial** | Hairlines are drawn in outline view only. Missing: Normal, Horizontal, Vertical, None scaling and the hairline style (P-032). |
@@ -162,10 +168,10 @@ not this table, says what matters most.
 
 ## Colour
 
-| Feature | Status | Notes |
-|---|---|---|
+| Feature | Status | Notes | Headless |
+|---|---|---|---|
 | Stroke and fill colours, swap, black and white, none | **done** | |
-| Colour picker: swatches, mixer, hex, alpha | **done** | [#432](https://github.com/storytold/anicraft/issues/432) to [#437](https://github.com/storytold/anicraft/issues/437). |
+| Colour picker: swatches, mixer, hex, alpha | **done** | [#432](https://github.com/storytold/anicraft/issues/432) to [#437](https://github.com/storytold/anicraft/issues/437); a selected solid fill also has a Fill alpha row directly in Properties ([#645](https://github.com/storytold/anicraft/issues/645)). |
 | Live preview on the artwork while pointing at a swatch | **missing** | P-025 ([#436](https://github.com/storytold/anicraft/issues/436)). |
 | Solid, linear and radial fills; overflow modes; linear RGB; focal point | **done** | [ADR 0074](adr/0074-gradient-editor-gradient-transform-and-lock-fill.md). |
 | Bitmap fills | **done** | |
@@ -180,8 +186,8 @@ not this table, says what matters most.
 
 ## Text
 
-| Feature | Status | Notes |
-|---|---|---|
+| Feature | Status | Notes | Headless |
+|---|---|---|---|
 | Static text: font, size, colour, bold, italic, alignment, spacing, wrap width | **done** | [ADR 0012](adr/0012-text.md); [text](guide/text.md). |
 | Several styles in one block | **done** | [ADR 0085](adr/0085-per-character-and-paragraph-styles.md). |
 | Typing in the block on the stage, shown in its real font | **missing** | P-019 ([#303](https://github.com/storytold/anicraft/issues/303)). |
@@ -205,15 +211,15 @@ not this table, says what matters most.
 
 ## Symbols and Library
 
-| Feature | Status | Notes |
-|---|---|---|
+| Feature | Status | Notes | Headless |
+|---|---|---|---|
 | Graphic, movie clip and button symbols | **done** | [symbols](guide/symbols-and-library.md). |
 | Convert to Symbol, with name, type, folder | **done** | Missing: the registration point grid in the dialog (P-021). |
-| New Symbol (empty, Ctrl+F8) | **missing** | P-021. |
+| New Symbol (empty, Ctrl+F8) | **done** | Insert › New Symbol… (`library.new_symbol`, [#655](https://github.com/storytold/anicraft/issues/655)), and the Library panel's New Symbol button. |
 | Edit in place, edit symbols, the path back | **done** | [ADR 0045](adr/0045-raw-points-and-raw-shapes-inside-symbols.md). A rotated instance opens upright. |
 | Graphic looping: loop, play once, single frame, first frame | **done** | Reverse loop modes import from Animate files†. |
 | Swap Symbol, Duplicate Symbol | **done** | |
-| Break apart a symbol into layers; convert layers to a symbol | **missing** | P-021 ([#517](https://github.com/storytold/anicraft/issues/517)). |
+| Break apart a symbol into layers; convert layers to a symbol | **done** | [ADR 0140](adr/0140-timeline-and-symbol-commands-and-a-sound-s-in-and-out-points.md) ([#517](https://github.com/storytold/anicraft/issues/517)). Modify › Break Apart Symbol to Layers puts the symbol's layers, with their keyframes and tweens, in a folder above the instance's layer; Modify › Convert Layers to Symbol is the way back. The result names what layers can't carry: an instance's filters and blend mode, and the exact in-betweens of a motion tween under a turned or stretched instance. Not yet: armatures inside the symbol, a name and type window for the new symbol. | yes (`modify.break_apart_to_layers`, `modify.layers_to_symbol`) |
 | Button states and hit area, button sounds | **done** | [ADR 0057](adr/0057-button-sounds-and-hit-areas.md). |
 | 9-slice scaling | **partial** | [ADR 0055](adr/0055-nine-slice-scaling.md). Missing in the HTML canvas export, which scales the whole instance and says so (P-035). |
 | Transformation point kept on an instance | **done** | [ADR 0111](adr/0111-the-transformation-point-a-turning-box-and-layer-opacity.md). |
@@ -230,15 +236,15 @@ not this table, says what matters most.
 
 ## Timeline
 
-| Feature | Status | Notes |
-|---|---|---|
+| Feature | Status | Notes | Headless |
+|---|---|---|---|
 | Frames, keyframes, blank keyframes: insert, remove, clear | **done** | [timeline](guide/timeline.md). |
 | Frame selection, drag to move, cut, copy and paste frames | **done** | A click on the ruler leaves no frames selected, so F5 acts on every layer ([#195](https://github.com/storytold/anicraft/issues/195), [ADR 0131](adr/0131-layer-selection-the-ruler-and-new-masks.md)). |
 | Span length by dragging | **done** | [ADR 0083](adr/0083-motion-editor-and-timeline-retiming.md). |
 | Convert to Keyframes | **done** | [#272](https://github.com/storytold/anicraft/issues/272). |
-| Reverse Frames | **missing** | P-021. |
-| Distribute to Layers, Distribute to Keyframes | **partial** | Distribute to Layers: `modify.distribute_to_layers` (#517; objects, not raw shapes or tweened keyframes). Missing: Distribute to Keyframes (P-021). |
-| Convert a tween to frame-by-frame animation | **missing** | P-021. Bake to Keyframes exists for data bindings only. |
+| Reverse Frames | **done** | [ADR 0140](adr/0140-timeline-and-symbol-commands-and-a-sound-s-in-and-out-points.md) ([#527](https://github.com/storytold/anicraft/issues/527)). The frames play backwards, frame for frame: tweens run the other way with their eases played backwards, motion tweens inside their own spans. Unlike the reference app, a long last hold stays at the end when only its first frame is chosen. | yes (`timeline.reverse_frames`) |
+| Distribute to Layers, Distribute to Keyframes | **partial** | Distribute to Layers: `modify.distribute_to_layers` (#517; objects, not raw shapes or tweened keyframes). Distribute to Keyframes: `modify.distribute_to_keyframes` ([ADR 0140](adr/0140-timeline-and-symbol-commands-and-a-sound-s-in-and-out-points.md); still artwork, any kind of object). Missing: Distribute to Layers for raw shapes (P-021). |
+| Convert a tween to frame-by-frame animation | **done** | [ADR 0140](adr/0140-timeline-and-symbol-commands-and-a-sound-s-in-and-out-points.md). Classic, shape and motion tweens and tweened armature poses, on every frame or every few (`every`). | yes (`timeline.convert_to_frame_by_frame`) |
 | Frame labels | **partial** | Names only. Missing: comment and anchor labels (comments in Animate files are dropped and reported) (P-021). |
 | Onion skin: markers, colours, outlines, per layer | **done** | [ADR 0047](adr/0047-onion-skin-and-edit-multiple-frames.md), [ADR 0061](adr/0061-timeline-polish.md). |
 | Edit Multiple Frames | **done** | [ADR 0051](adr/0051-edit-multiple-frames-complete-and-onion-skin-in-symbols.md). |
@@ -252,24 +258,24 @@ not this table, says what matters most.
 | Tween spans in their colours, property-key diamonds | **done** | |
 | Frame-by-frame scrubbing with sound | **done** | [ADR 0095](adr/0095-audio-output-and-sound-polish.md). |
 | Centre the playhead; scroll to the playhead | **partial** | The view follows the playhead; there is no Centre Frame button?. |
-| Split Audio on the timeline | **missing** | P-022 ([#502](https://github.com/storytold/anicraft/issues/502)). |
+| Split Audio on the timeline | **done** | [ADR 0140](adr/0140-timeline-and-symbol-commands-and-a-sound-s-in-and-out-points.md) ([#502](https://github.com/storytold/anicraft/issues/502)). In the frames' menu, Modify › Timeline and Properties; Stream sounds, as in the reference app. | yes (`sound.split`) |
 | Paste and Overwrite Frames; Paste Motion | **missing** | P-041. |
 | Undo and redo buttons on the timeline | **missing** | P-050 ([#369](https://github.com/storytold/anicraft/issues/369)). Edit › Undo and the History panel do it. |
 | Auto-keyframe while editing in a tween | **done** | |
-| Keyframe navigation (previous and next keyframe) | **missing** | P-026 ([#51](https://github.com/storytold/anicraft/issues/51)). |
+| Keyframe navigation (previous and next keyframe) | **done** | Control › Previous Keyframe and Next Keyframe (Alt+, and Alt+.), on the active layer; `all_layers` for any layer's. | yes (`timeline.prev_keyframe`, `timeline.next_keyframe`) |
 | Layer parenting view | **done** | [ADR 0113](adr/0113-layer-parenting.md). |
 | Camera and depth controls in the timeline header | **done** | |
 
 ## Tweens and the Motion Editor
 
-| Feature | Status | Notes |
-|---|---|---|
+| Feature | Status | Notes | Headless |
+|---|---|---|---|
 | Classic tweens: position, scale, rotation, skew, colour, filters | **done** | [tweens](guide/tweens.md). |
 | Classic tween options: rotate direction and turns, orient to path, sync, snap, scale | **partial** | Orient and extra turns†. Missing: Sync and Snap as switches (P-041). |
 | Classic ease presets and the custom ease editor | **done** | [ADR 0081](adr/0081-ease-presets-and-custom-eases.md). |
 | Eases per property group on a classic tween | **done** | [ADR 0081](adr/0081-ease-presets-and-custom-eases.md)†. |
 | Classic motion guides | **done** | |
-| Motion tweens: one object, property keyframes | **done** | [ADR 0016](adr/0016-motion-tweens.md). |
+| Motion tweens: one object, property keyframes | **done** | [ADR 0016](adr/0016-motion-tweens.md). Raw artwork, a bitmap, a group or several objects become a symbol first: the window asks first, as the reference app does, and offers its type; the command converts and says what it made ([ADR 0136](adr/0136-the-third-issue-batch-what-merged-what-is-held.md)). |
 | Motion paths edited on the stage | **done** | [ADR 0030](adr/0030-motion-paths.md), [ADR 0038](adr/0038-motion-path-points.md), [ADR 0049](adr/0049-motion-path-pins.md). |
 | Motion Editor: curves per property, eases, handles | **done** | [ADR 0083](adr/0083-motion-editor-and-timeline-retiming.md), [ADR 0092](adr/0092-surviving-gpu-failures-and-motion-editor-filter-tracks.md), [ADR 0099](adr/0099-filter-colour-and-stepped-tracks-built-in-presets-and-filters-on-text.md). |
 | Split, join, retime, stretch a motion tween | **done** | [ADR 0083](adr/0083-motion-editor-and-timeline-retiming.md). |
@@ -285,8 +291,8 @@ not this table, says what matters most.
 
 ## Bones and rigging
 
-| Feature | Status | Notes |
-|---|---|---|
+| Feature | Status | Notes | Headless |
+|---|---|---|---|
 | Armatures of symbol instances | **done** | [ADR 0043](adr/0043-bones-and-inverse-kinematics.md); [bones](guide/masks-guides-camera-bones.md). |
 | Armatures inside a shape, with the Bind tool | **done** | [ADR 0071](adr/0071-shape-armatures.md). |
 | Poses keyed and tweened, with easing | **done** | |
@@ -303,8 +309,8 @@ not this table, says what matters most.
 
 ## Camera
 
-| Feature | Status | Notes |
-|---|---|---|
+| Feature | Status | Notes | Headless |
+|---|---|---|---|
 | Camera layer: pan, zoom, rotate | **done** | [ADR 0027](adr/0027-camera-layer.md). |
 | Camera tweens | **done** | Classic and motion. |
 | Camera colour effects: tint, brightness, advanced | **done** | [ADR 0082](adr/0082-camera-depth-attaching-and-colour.md). |
@@ -314,48 +320,48 @@ not this table, says what matters most.
 
 ## Layers
 
-| Feature | Status | Notes |
-|---|---|---|
+| Feature | Status | Notes | Headless |
+|---|---|---|---|
 | Normal layers: add, delete, rename, reorder by drag, show, lock, outline | **done** | [#54](https://github.com/storytold/anicraft/issues/54), [#59](https://github.com/storytold/anicraft/issues/59) and [#61](https://github.com/storytold/anicraft/issues/61) can close. |
 | Layer folders | **done** | |
 | Mask and masked layers | **done** | A new mask is locked, as in the reference app, so its edge in the layer colour shows only while it is unlocked for editing ([#429](https://github.com/storytold/anicraft/issues/429), [ADR 0131](adr/0131-layer-selection-the-ruler-and-new-masks.md)). |
 | Soft masks (alpha, luminance) | **ours** | [ADR 0070](adr/0070-soft-masks-and-text-on-a-path.md). |
 | Guide and motion guide layers | **done** | |
-| Layer Properties dialog | **done** | [ADR 0061](adr/0061-timeline-polish.md). One layer at a time (P-027; [#464](https://github.com/storytold/anicraft/issues/464)). |
-| Selecting several layers; acting on them together | **partial** | Ctrl-click, Shift-click and Shift+Up/Down select; drag, Delete Layer and New Folder act on them all ([#512](https://github.com/storytold/anicraft/issues/512), [ADR 0131](adr/0131-layer-selection-the-ruler-and-new-masks.md)). Missing: the row toggles and Move Layer Up and Down on several layers, Layer Properties for several (P-027). |
+| Layer Properties dialog | **done** | [ADR 0061](adr/0061-timeline-polish.md). For one layer or every selected one ([ADR 0141](adr/0141-effects-on-a-layer-and-a-keyframe-and-the-frame-picker.md)). | yes: `layer.set_properties` |
+| Selecting several layers; acting on them together | **partial** | Ctrl-click, Shift-click and Shift+Up/Down select; drag, Delete Layer and New Folder act on them all ([#512](https://github.com/storytold/anicraft/issues/512), [ADR 0131](adr/0131-layer-selection-the-ruler-and-new-masks.md)). Layer Properties and layer effects act on them all too. Missing: the row toggles and Move Layer Up and Down on several layers. |
 | Layer colour, layer height | **done** | |
 | Layer opacity | **done** | [ADR 0111](adr/0111-the-transformation-point-a-turning-box-and-layer-opacity.md). It shows in exports; an authoring-only transparency is missing. |
 | Layer parenting | **done** | [ADR 0113](adr/0113-layer-parenting.md). |
 | Layer depth | **done** | See Camera. |
-| Layer effects: colour effect, blend mode and filters on a layer or a frame | **missing** | P-027 ([#464](https://github.com/storytold/anicraft/issues/464), [#60](https://github.com/storytold/anicraft/issues/60)). |
+| Layer effects: colour effect, blend mode and filters on a layer or a frame | **partial** | Properties › Layer effects, for the whole layer or the keyframe at the playhead; tweened; in every renderer and export ([ADR 0141](adr/0141-effects-on-a-layer-and-a-keyframe-and-the-frame-picker.md); [#464](https://github.com/storytold/anicraft/issues/464), [#60](https://github.com/storytold/anicraft/issues/60)). Missing: reading them from Animate files (no corpus file has them), a mark on the timeline (P-027). | yes: `layer.set_effects`, `timeline.set_frame_effects` |
 | Camera layer, armature layers, sound on a layer | **done** | |
 | Copy, cut, paste and duplicate layers | **missing**? | Not found in the command reference (P-021). |
 
 ## Filters and blends
 
-| Feature | Status | Notes |
-|---|---|---|
+| Feature | Status | Notes | Headless |
+|---|---|---|---|
 | Drop shadow, blur, glow, bevel, gradient glow, gradient bevel, adjust colour | **done** | [ADR 0025](adr/0025-bevel-and-gradient-filters.md). [#278](https://github.com/storytold/anicraft/issues/278) can close. |
 | Filter list: reorder, switch off, copy and paste, presets | **done** | [ADR 0091](adr/0091-filter-presets-order-on-off-and-tweens.md). |
 | Filters tweened, and as curves in the Motion Editor | **done** | [ADR 0092](adr/0092-surviving-gpu-failures-and-motion-editor-filter-tracks.md), [ADR 0099](adr/0099-filter-colour-and-stepped-tracks-built-in-presets-and-filters-on-text.md). |
 | Filters on movie clips, buttons and text | **done** | |
-| Filters on graphic symbols, layers and frames | **missing** | P-027. |
+| Filters on graphic symbols, layers and frames | **partial** | On layers and frames ([ADR 0141](adr/0141-effects-on-a-layer-and-a-keyframe-and-the-frame-picker.md)). Not on graphic instances ([ADR 0091](adr/0091-filter-presets-order-on-off-and-tweens.md)): filter the graphic's layer, or make the symbol a movie clip. | yes: `layer.set_effects`, and the `filter.*` commands with `of: layer` or `frame` |
 | Blend modes (the fourteen) on instances | **done** | |
-| Blend modes on a layer or a frame | **partial** | Layer opacity only (P-027). |
+| Blend modes on a layer or a frame | **done** | [ADR 0141](adr/0141-effects-on-a-layer-and-a-keyframe-and-the-frame-picker.md). | yes: `layer.set_effects {blend}`, `timeline.set_frame_effects {blend}` |
 | Filters and blends in every renderer and export | **done** | CPU, GPU, HTML; SVG and Lottie say what they can't carry. |
 
 ## Sound
 
-| Feature | Status | Notes |
-|---|---|---|
+| Feature | Status | Notes | Headless |
+|---|---|---|---|
 | Import WAV, MP3, Ogg Vorbis | **done** | [ADR 0020](adr/0020-audio.md); [images and sound](guide/images-and-sound.md). |
 | Import AIFF, compressed WAV, FLAC, AAC | **missing** | P-037. |
 | Sound on a keyframe; waveform on the timeline | **done** | |
 | Sync: Event, Start, Stop, Stream | **done** | |
 | Repeat and loop | **done** | |
 | Effects and the envelope editor: fades, left and right, custom | **done** | [ADR 0039](adr/0039-sound-effects-volume-and-symbol-sounds.md). |
-| In and out points (trim) in the envelope editor | **missing** | P-022 ([#502](https://github.com/storytold/anicraft/issues/502)). |
-| Split Audio | **missing** | P-022 ([#502](https://github.com/storytold/anicraft/issues/502)). |
+| In and out points (trim) in the envelope editor | **done** | [ADR 0140](adr/0140-timeline-and-symbol-commands-and-a-sound-s-in-and-out-points.md) ([#502](https://github.com/storytold/anicraft/issues/502)). Two handles on the strip between the channels, and typed; every export plays the part between them. | yes (`sound.set`) |
+| Split Audio | **done** | [ADR 0140](adr/0140-timeline-and-symbol-commands-and-a-sound-s-in-and-out-points.md) ([#502](https://github.com/storytold/anicraft/issues/502)). A sound that repeats or loops goes on repeating after the cut, and an effect is divided between the halves. | yes (`sound.split`) |
 | Layer volume and mute | **ours** | [ADR 0039](adr/0039-sound-effects-volume-and-symbol-sounds.md). |
 | Sounds inside symbols; button sounds | **done** | [ADR 0057](adr/0057-button-sounds-and-hit-areas.md). |
 | Scrubbing with sound | **done** | [ADR 0095](adr/0095-audio-output-and-sound-polish.md). |
@@ -368,8 +374,8 @@ not this table, says what matters most.
 
 ## Video
 
-| Feature | Status | Notes |
-|---|---|---|
+| Feature | Status | Notes | Headless |
+|---|---|---|---|
 | Import video as reference frames or a reference layer | **done** | [ADR 0116](adr/0116-importing-video-through-the-users-ffmpeg.md), through the user's own ffmpeg. [#369](https://github.com/storytold/anicraft/issues/369) can close for video. |
 | Video embedded on the timeline, scrubbed with the playhead | **partial** | The frames come in as bitmaps; the video's sound does not come with a reference layer (P-045). |
 | Video with an alpha channel | **missing** | P-045. |
@@ -381,8 +387,8 @@ not this table, says what matters most.
 
 ## Interactivity and scripting
 
-| Feature | Status | Notes |
-|---|---|---|
+| Feature | Status | Notes | Headless |
+|---|---|---|---|
 | Actions panel with a script editor, problems shown by line | **done** | [ADR 0024](adr/0024-frame-scripts-and-test-movie.md); [interactivity](guide/interactivity.md). |
 | Actions without writing code (a wizard) | **done** | The Actions panel's list of actions. |
 | Frame scripts: timeline control, events, properties, variables, functions, loops | **done** | [ADR 0052](adr/0052-actionscript-small-logic.md): a subset of ActionScript 3.0 that runs whole or not at all. |
@@ -404,8 +410,8 @@ not this table, says what matters most.
 
 ## Publishing and export
 
-| Feature | Status | Notes |
-|---|---|---|
+| Feature | Status | Notes | Headless |
+|---|---|---|---|
 | Publish Settings, profiles, Publish | **done** | [ADR 0060](adr/0060-publish-settings-and-publish.md); [exporting](guide/exporting-and-publish.md). |
 | HTML canvas page | **done** | [ADR 0028](adr/0028-html-canvas-export.md): one self-contained page. Gaps: 9-slice, bent bitmaps, stream sounds after a go-to (P-035). |
 | HTML page options: responsive scaling, centre, loop, preloader, hosted libraries, separate assets | **partial** | One inline page. Missing: responsive scaling choices, a preloader, assets as separate files, a template (P-035). |
@@ -432,10 +438,10 @@ not this table, says what matters most.
 
 ## Import formats
 
-| Feature | Status | Notes |
-|---|---|---|
-| `.fla` (zipped, CS5 and later) and XFL folders | **partial** | [ADR 0009](adr/0009-xfl-import.md), [ADR 0054](adr/0054-fla-packages-and-a-hardened-zip-reader.md); [opening Animate files](guide/opening-animate-files.md). Missing: motion tweens (P-023), armatures, camera, parenting, sound in and out points (P-043). A stroke of a kind AniCraft doesn't know is drawn solid; a fill of an unknown kind, and the rest of an outline run after a command it can't read, are left out (the runs after it are drawn); each is counted in the report ([ADR 0133](adr/0133-an-animate-shape-is-never-cut-down-quietly.md)). Open reports, cause not confirmed: [#498](https://github.com/storytold/anicraft/issues/498), [#347](https://github.com/storytold/anicraft/issues/347) (P-006). |
-| Binary `.fla` (Flash 8 to CS4) | **partial** | [ADR 0120](adr/0120-legacy-fla-compound-binary-import.md); [opening Animate files](guide/opening-animate-files.md). Scenes, layers and folders, keyframes, shapes with gradients and dashed and dotted strokes, groups, symbol instances, classic and shape tweens, text, bitmaps, sounds on frames, frame scripts (kept, not run) and library folders ([#163](https://github.com/storytold/anicraft/issues/163); outside PRs [#478](https://github.com/storytold/anicraft/issues/478) and [#481](https://github.com/storytold/anicraft/issues/481)). Missing: filters, movie clip component settings, bitmap fills, sound in and out points; Flash MX 2004 and earlier (P-039; [#289](https://github.com/storytold/anicraft/issues/289)). |
+| Feature | Status | Notes | Headless |
+|---|---|---|---|
+| `.fla` (zipped, CS5 and later) and XFL folders | **partial** | [ADR 0009](adr/0009-xfl-import.md), [ADR 0054](adr/0054-fla-packages-and-a-hardened-zip-reader.md); [opening Animate files](guide/opening-animate-files.md). Missing: motion tweens (P-023), armatures, camera, parenting (P-043). A stroke of a kind AniCraft doesn't know is drawn solid; a fill of an unknown kind, and the rest of an outline run after a command it can't read, are left out (the runs after it are drawn); each is counted in the report ([ADR 0133](adr/0133-an-animate-shape-is-never-cut-down-quietly.md)). Open reports, cause not confirmed: [#498](https://github.com/storytold/anicraft/issues/498), [#347](https://github.com/storytold/anicraft/issues/347) (P-006). |
+| Binary `.fla` (Flash 8 to CS4) | **partial** | [ADR 0120](adr/0120-legacy-fla-compound-binary-import.md); [opening Animate files](guide/opening-animate-files.md). Scenes, layers and folders, keyframes, shapes with gradients and dashed and dotted strokes, groups, symbol instances, classic and shape tweens, text, bitmaps, sounds on frames, frame scripts (kept, not run) and library folders ([#163](https://github.com/storytold/anicraft/issues/163); outside PRs [#478](https://github.com/storytold/anicraft/issues/478) and [#481](https://github.com/storytold/anicraft/issues/481)). Missing: filters, movie clip component settings, bitmap fills; Flash MX 2004 and earlier (P-039; [#289](https://github.com/storytold/anicraft/issues/289)). |
 | Saving `.fla` or XFL | **missing** | AniCraft saves `.anicraft`. Not planned before import is complete (P-043). |
 | SWF artwork | **missing** | Needs a clean-room and licence decision first (P-048; [#172](https://github.com/storytold/anicraft/issues/172)). |
 | SVG | **done** | [ADR 0021](adr/0021-svg-clips-masks-text.md). Missing: matching the stage to the SVG ([#155](https://github.com/storytold/anicraft/issues/155), P-038). |
@@ -454,8 +460,8 @@ not this table, says what matters most.
 
 ## Assets and sharing
 
-| Feature | Status | Notes |
-|---|---|---|
+| Feature | Status | Notes | Headless |
+|---|---|---|---|
 | Templates: built in and your own | **done** | [ADR 0065](adr/0065-templates-svg-into-the-library-and-drops-on-the-timeline.md). |
 | Save an animation or a rig as a reusable asset | **partial** | Copy between documents and templates do it; there is no asset file with a rig in it (P-042). |
 | Stock assets from the vendor | **won't do** | A service. |
@@ -470,8 +476,8 @@ not this table, says what matters most.
 
 ## Accessibility
 
-| Feature | Status | Notes |
-|---|---|---|
+| Feature | Status | Notes | Headless |
+|---|---|---|---|
 | The app by keyboard: every control reachable, no trap | **done** | [ADR 0022](adr/0022-accessibility.md); [docs/accessibility.md](accessibility.md). |
 | The app with a screen reader | **partial** | Names and roles through AccessKit, checked by test. Missing: passes by hand with Narrator, VoiceOver and Orca (P-015). |
 | High contrast and interface scaling | **done** | A light high-contrast palette is missing. |
@@ -482,8 +488,8 @@ not this table, says what matters most.
 
 ## Preferences and shortcuts
 
-| Feature | Status | Notes |
-|---|---|---|
+| Feature | Status | Notes | Headless |
+|---|---|---|---|
 | Preferences dialog | **done** | [preferences](guide/preferences-shortcuts-accessibility.md). |
 | Keyboard shortcut editor, with the reference app's keys by default | **done** | Saving a set of keys as a file to share: ?. |
 | Interface themes | **done** | Dark, light, high contrast, and your own ([ADR 0117](adr/0117-user-themes-from-a-folder.md)). |
@@ -496,8 +502,8 @@ not this table, says what matters most.
 
 ## Automation
 
-| Feature | Status | Notes |
-|---|---|---|
+| Feature | Status | Notes | Headless |
+|---|---|---|---|
 | Scripting the app (the reference app's JavaScript API) | **partial** | Every command runs from the CLI, JSON-lines `serve`, MCP and the live control port ([ADR 0104](adr/0104-live-control-port.md), [ADR 0124](adr/0124-automation-roots.md)); the reference app's own script files don't run (see below). |
 | Running the reference app's script files (`.jsfl`) | **won't do** | Its API is the app's object model. Plug-ins and saved commands are our route. |
 | Commands menu: save steps from History, run them again | **done** | [ADR 0097](adr/0097-command-macros.md); [saved commands](guide/saved-commands.md). |
