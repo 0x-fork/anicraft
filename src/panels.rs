@@ -489,6 +489,19 @@ pub fn status_bar(app: &mut App, ui: &mut egui::Ui) {
                     .on_hover_text(tr!("An assistant can edit this document through a control port on this computer. Its edits appear here at once and undo like your own. Started with --control; close AniCraft to turn it off."));
                 ui.add_space(12.0);
             }
+            // Agents in the open window (the ArtCraft Launcher's switch): in view while they can
+            // edit it, and when they can't although the switch lets them, with why.
+            #[cfg(not(target_arch = "wasm32"))]
+            if let Some(status) = crate::remote::agents_status(app) {
+                if let Some(problem) = status.problem.as_ref().filter(|p| !matches!(p, craft_automation::agents::LinkProblem::NotAllowed)) {
+                    ui.label(text(Type::Label, tr!("AI agents can't connect")).color(T.error)).on_hover_text(problem.to_string());
+                    ui.add_space(12.0);
+                } else if status.port.is_some() {
+                    ui.label(text(Type::Label, tr!("AI agents on")).color(T.text_faint))
+                        .on_hover_text(tr!("AI apps such as Claude can edit this document while ArtCraft Launcher › Settings › AI agents is on. Their edits appear here at once and undo like your own. Only programs on this computer can connect."));
+                    ui.add_space(12.0);
+                }
+            }
             if let Some(a) = crate::autosave::status(app, now) {
                 ui.label(small(a)).on_hover_text(tr!("A recovery copy of your unsaved work. If AniCraft closes unexpectedly, the next start offers it back."));
                 ui.add_space(12.0);

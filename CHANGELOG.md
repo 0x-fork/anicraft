@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+* **AI agents in the open window** (#818). With the ArtCraft Launcher's AI agents switch on, an
+  agent such as Claude edits the AniCraft window you have open, through plain
+  `anicraft-cli mcp`, with no port or token to set up; while AniCraft is closed it starts it,
+  works headless or says so (`--when-closed`). Agents open and save files only in the agent
+  folders (`Documents/ArtCraft/Agents/AniCraft` unless `agents.json` names others), which the new
+  `agent_folders` tool names. The status bar says "AI agents on". `mcp --bridge` is deprecated
+  and goes in a later release; `--headless` keeps a document of its own. Every craft-libs crate is
+  now at one revision, with egui on the storytold fork craft-libs builds on.
+
 * **Distort, the primitive tools, Advanced Smooth, and the Lasso's Polygon and Magic Wand
   modes** (M1, ADR 0142; backlog P-020 and P-018; #555, #638, #531, #538).
   * **Modify › Transform › Distort** puts a frame round the selected shapes and drawing
