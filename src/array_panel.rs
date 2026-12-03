@@ -4296,6 +4296,24 @@ mod tests {
     }
 
     #[test]
+    fn a_preview_started_during_the_quit_pass_gets_the_array_guard() {
+        let (mut app, ctx) = linear_app();
+        app.s.mark_saved();
+        crate::tabs::quit(&mut app);
+        app.array_panel.select_mode(&mut app.s, Some(Mode::Linear));
+        let draft = app.s.doc.clone();
+        nodes(&ctx, &mut app);
+
+        assert!(app.array_quit_pending && app.s.array_preview_active());
+        assert!(app.tabs.closing.is_none() && !app.allow_close);
+        crate::tabs::quit(&mut app);
+        let keep = nodes(&ctx, &mut app).into_iter().find(|(_, n)| n.label() == Some("Keep Editing")).unwrap().1;
+        click(&ctx, &mut app, &keep);
+        assert!(!app.array_quit_pending && app.tabs.closing.is_none() && !app.allow_close);
+        assert!(app.s.array_preview_active() && app.s.doc == draft);
+    }
+
+    #[test]
     fn quitting_resolves_array_before_the_normal_document_save_flow() {
         for (choice, dirty, apply, cancel_save) in [
             ("Keep Editing", false, false, false),

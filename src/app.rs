@@ -5297,14 +5297,8 @@ impl App {
             }
             self.system_request(r);
         }
-        // Cancel the native close before drawing either question. The close flow sends another
-        // Close once all decisions are made.
-        if !self.allow_close && self.shot.is_none() && ctx.input(|i| i.viewport().close_requested())
-            && (self.s.array_preview_active() || self.tabs.closing.is_some() || crate::tabs::any_dirty(self))
-        {
-            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            crate::tabs::quit(self);
-        }
+        let native_close = !self.allow_close && self.shot.is_none() && ctx.input(|i| i.viewport().close_requested());
+        let close_guarded = native_close && self.guard_native_close(&ctx);
         if self.glyph_check {
             // Fonts installed last frame are live now: can they draw the macOS key symbols?
             let ok = ctx.fonts_mut(|f| f.has_glyphs(&theme::font(theme::Type::Key), "⌘⇧⌥"));
@@ -5365,6 +5359,24 @@ impl App {
         }
         self.windows(&ctx);
         crate::array_panel::finish_frame(self, &ctx);
+        // A native close on a clean document can become a guarded close after this pass's edits.
+        if native_close && !close_guarded && !self.allow_close {
+            crate::ink::flush(self);
+            self.guard_native_close(&ctx);
+        }
+        if self.tabs.quitting() {
+            // Take the dirty-tab snapshot only after the pass's document edits.
+            crate::tabs::tick(self, &ctx);
+        }
+    }
+
+    fn guard_native_close(&mut self, ctx: &egui::Context) -> bool {
+        if self.s.array_preview_active() || self.tabs.closing.is_some() || crate::tabs::any_dirty(self) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            crate::tabs::quit(self);
+            return true;
+        }
+        false
     }
 
     /// The editor's panels (ADR 0075): the edit bar and status bar, then the tools, the docks
@@ -5420,8 +5432,9 @@ impl App {
         // Everything is painted: text no interface font could draw gets a fallback (#482).
         crate::font_fallback::tick(self, &ctx);
 
-        // Closing tabs, or the window: the next step once a question is answered or a save done.
-        crate::tabs::tick(self, &ctx);
+        if !self.tabs.quitting() {
+            crate::tabs::tick(self, &ctx);
+        }
         self.files_window(&ctx);
 
         // Close a coalesced edit (property drags) once nothing is being dragged or typed.
