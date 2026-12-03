@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+* **AI agents in the open window** (#818). With the ArtCraft Launcher's AI agents switch on, an
+  agent such as Claude edits the AniCraft window you have open, through plain
+  `anicraft-cli mcp`, with no port or token to set up; while AniCraft is closed it starts it,
+  works headless or says so (`--when-closed`). Agents open and save files only in the agent
+  folders (`Documents/ArtCraft/Agents/AniCraft` unless `agents.json` names others), which the new
+  `agent_folders` tool names. The status bar says "AI agents on". `mcp --bridge` is deprecated
+  and goes in a later release; `--headless` keeps a document of its own. Every craft-libs crate is
+  now at one revision, with egui on the storytold fork craft-libs builds on.
+
 * **Pointing at a swatch previews it** (backlog P-025, #436). While the colour picker is open,
   the swatch under the pointer shows on the selected shapes' fills or strokes (from Properties or
   the Colour panel) or, from the Stage swatch, on the stage, until the pointer leaves. Only the
