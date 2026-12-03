@@ -112,6 +112,8 @@ Path Array and Grid-to-Timeline conversion are deferred, as are staggered exposu
 multiple instances and a separate path-timing editor. Radial Distribution accepts monotonic
 eases. Back, Bounce and Elastic are refused for that family. Timeline conversion also
 refuses property combinations it cannot preserve, including some animated scales that cross
-zero and some pivot and filter changes. Explicit path timing still has editing edge cases.
+zero and some pivot and filter changes. Property easing edits reject requests that include
+an X or Y segment governed by explicit path timing. Other properties and position segments
+on untimed extensions can still be eased. Explicit path timing still has editing edge cases.
 Non-uniform or reflected placement can change the evaluated pacing or turn. Splitting an
 inward Spiral while it is stationary at zero radius can lose its remaining path-driven rotation.

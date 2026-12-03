@@ -708,6 +708,10 @@ impl OnPath<'_> {
         &self.walk
     }
 
+    fn timing_end_frame(&self, last: f32) -> f32 {
+        self.timed_end.map_or(last, |(frame, _)| frame)
+    }
+
     /// The share of the path covered `frame` frames into the span (see [`OnPath::distance`]).
     pub fn progress(&self, frame: f32) -> f32 {
         let l = self.walk.length();
@@ -736,7 +740,7 @@ impl OnPath<'_> {
         let leg = self.stations.partition_point(|st| st.0 <= i).saturating_sub(1);
         let (Some(&(ka, sa)), Some(&(kb, sb))) = (self.stations.get(leg), self.stations.get(leg + 1)) else { return l };
         let (Some(a), Some(b), Some(fa), Some(fb)) = (self.keys.get(i), self.keys.get(i + 1), self.keys.get(ka), self.keys.get(kb)) else { return l };
-        let timed_end = self.timed_end.map_or(last.0, |(frame, _)| frame);
+        let timed_end = self.timing_end_frame(last.0);
         if let Some(timing) = &self.tween.path_timing && fb.0 <= timed_end {
             let progress = |at: f32| timing.progress((at - first.0) / (timed_end - first.0));
             let (p0, p1) = (progress(fa.0), progress(fb.0));
@@ -811,6 +815,18 @@ impl MotionTween {
     /// Whether a pin ends the saved explicit timing before the end of the path.
     pub fn has_path_timing_boundary(&self) -> bool {
         self.path_timing.as_ref().is_some_and(|timing| timing.end_frame.is_some())
+    }
+
+    /// Whether the position segment starting at or containing `frame` is explicitly timed.
+    /// The boundary pin is the start of the ordinary extension's first segment.
+    pub fn position_uses_explicit_path_timing(&self, base: &Props, frame: u32) -> bool {
+        if self.path_timing.is_none() {
+            return false;
+        }
+        let Some(path) = self.on_path(base) else { return false };
+        let (Some(first), Some(last)) = (path.keys.first(), path.keys.last()) else { return false };
+        let frame = frame as f32;
+        first.0 <= frame && frame < path.timing_end_frame(last.0)
     }
 
     /// Opt in to preserving the source matrix on position-only paths and on paths

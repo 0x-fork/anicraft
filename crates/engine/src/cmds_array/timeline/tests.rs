@@ -245,6 +245,90 @@ fn circle(sweep: f32) -> Value {
 }
 
 #[test]
+fn explicit_circle_and_spiral_timing_reject_position_eases_atomically() {
+    for spiral in [false, true] {
+        let mut s = source();
+        let mut params = circle(360.0);
+        params["easing"] = json!({"preset": "QuadIn"});
+        if spiral {
+            params["closed_loop"] = json!(false);
+            params["spiral_offset"] = json!(32);
+        }
+        s.execute("array.create_timeline", &params).unwrap();
+        let alpha_key = |value| json!({"property": "alpha", "frame": 48, "value": value});
+        s.execute("motion.set_key", &alpha_key(30)).unwrap();
+        s.mark_saved();
+        s.execute("motion.set_key", &alpha_key(80)).unwrap();
+        s.undo().unwrap();
+        s.set_frame(24);
+
+        let before = s.doc.clone();
+        let poses = (0..49).map(|f| at(&s, f)).collect::<Vec<_>>();
+        let selection = s.selection.clone();
+        let (state, revision, dirty) = (s.state, s.revision, s.is_dirty());
+        let history = (s.history().undo_len(), s.history().redo_len());
+        for command in ["motion.set_ease", "ease.set"] {
+            for property in [Some("x"), Some("y"), None] {
+                let mut edit = json!({"frame": 0, "easing": "QuadOut"});
+                if let Some(property) = property {
+                    edit["property"] = json!(property);
+                }
+                let result = s.execute(command, &edit);
+                if result.is_ok() && property.is_some() {
+                    assert_eq!(at(&s, 24).transform, poses[24].transform);
+                    assert!(s.doc != before, "the command changed a key without changing playback");
+                }
+                let error = result.expect_err("explicit timing controls playback").to_string();
+                assert!(error.contains("explicit path timing"), "{error}");
+                assert!(s.doc == before);
+                assert_eq!((s.state, s.revision, s.is_dirty()), (state, revision, dirty));
+                assert_eq!((s.history().undo_len(), s.history().redo_len()), history);
+                assert_eq!((s.frame, &s.selection), (24, &selection));
+                assert!((0..49).zip(&poses).all(|(f, pose)| at(&s, f) == *pose));
+            }
+        }
+        s.redo().unwrap();
+        near(at(&s, 48).color.alpha(), 0.8);
+        s.undo().unwrap();
+        s.execute("motion.set_ease", &json!({"property": "alpha", "frame": 24, "easing": "QuadIn"})).unwrap();
+        let eased = at(&s, 24);
+        assert!(eased.color.alpha() > poses[24].color.alpha());
+        assert_eq!(eased.transform, poses[24].transform);
+    }
+}
+
+#[test]
+fn an_untimed_extension_can_be_eased_at_the_timing_boundary_after_reopen() {
+    let mut s = source();
+    let mut params = circle(120.0);
+    params["easing"] = json!({"preset": "QuadIn"});
+    s.execute("array.create_timeline", &params).unwrap();
+    let end = at(&s, 48).transform.translation();
+    let layer = s.layer_mut(None).unwrap();
+    let key = layer.keyframe_mut(0).unwrap();
+    let base = anicraft_doc::Props::of(&key.elements[0]);
+    assert!(key.motion.as_mut().unwrap().extend_to(72, end + Vec2::new(100.0, 0.0), &base));
+    key.duration = 73;
+
+    let reopen = |s: &Session| Session::new(format::from_json(&format::to_json(&s.doc).unwrap()).unwrap());
+    assert_eq!(format::version_for(&s.doc), 6);
+    let mut s = reopen(&s);
+    let prefix = (0..=48).map(|f| at(&s, f).transform).collect::<Vec<_>>();
+    let mid = at(&s, 60).transform.translation();
+    let last = at(&s, 72).transform;
+    let ease = |frame| json!({"property": "x", "frame": frame, "easing": "QuadIn"});
+    let err = s.execute("motion.set_ease", &ease(47)).unwrap_err().to_string();
+    assert!(err.contains("explicit path timing"), "{err}");
+    s.execute("motion.set_ease", &ease(48)).unwrap();
+    let slowed = at(&s, 60).transform.translation();
+    assert!(end.x < slowed.x && slowed.x < mid.x);
+    let reopened = reopen(&s);
+    assert!((0..=48).zip(prefix).all(|(f, old)| at(&reopened, f).transform == old));
+    assert_eq!(at(&reopened, 60).transform.translation(), slowed);
+    assert_eq!(at(&reopened, 72).transform, last);
+}
+
+#[test]
 fn circle_motion_follows_signed_arcs_and_full_loops_at_fractional_frames() {
     for sweep in [360.0, -360.0, 107.0, -173.0] {
         let mut s = source();
