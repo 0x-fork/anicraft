@@ -330,6 +330,7 @@ dependencies = [
  "craft-csv",
  "craft-gif",
  "craft-image-codecs",
+ "craft-psd",
  "craft-webp",
  "miniz_oxide 0.8.9",
  "rayon",
@@ -1883,6 +1884,17 @@ dependencies = [
  "x11rb",
  "xcap",
  "zbus",
+]
+
+[[package]]
+name = "craft-psd"
+version = "0.1.0"
+source = "git+https://github.com/storytold/craft-libs?rev=dd63284c27a3d4592c2f6f7ad2c5c841a018004f#dd63284c27a3d4592c2f6f7ad2c5c841a018004f"
+dependencies = [
+ "encoding_rs",
+ "flate2",
+ "rayon",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
