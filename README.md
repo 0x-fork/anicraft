@@ -269,6 +269,9 @@ RISC-V (riscv64) packages are `anicraft-<ver>-linux-riscv64.deb`,
 
 ### FreeBSD
 
+Prebuilt FreeBSD archives require FreeBSD 15.1 or later. They are built against
+FreeBSD 15.1-STABLE; older FreeBSD releases are not supported by these binaries.
+
 | Build | File |
 |---|---|
 | x86_64 | `anicraft-<ver>-freebsd-x86_64.tar.gz` |
