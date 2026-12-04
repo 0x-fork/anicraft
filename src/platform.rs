@@ -1523,10 +1523,12 @@ mod tests {
                 let read = anicraft_engine::cmds_sound::is_sound(Path::new(&format!("take.{ext}")));
                 assert_eq!(extensions.contains(&ext), read, "{cmd} and .{ext}");
             }
-            for ext in ["png", "jpg", "jpeg", "bmp", "webp", "gif", "tif", "psd"] {
+            for ext in ["png", "jpg", "jpeg", "bmp", "webp", "gif", "tif"] {
                 let read = anicraft_engine::cmds_drop::kind_of(Path::new(&format!("pic.{ext}"))) == anicraft_engine::cmds_drop::DropKind::Image;
                 assert_eq!(extensions.contains(&ext), read, "{cmd} and .{ext}");
             }
+            // A PSD imports onto the stage through its own layered path, not into the library.
+            assert_eq!(extensions.contains(&"psd"), cmd == "file.import", "{cmd} and .psd");
         }
     }
 
