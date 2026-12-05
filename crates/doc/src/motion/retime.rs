@@ -169,7 +169,7 @@ impl MotionTween {
     /// split tween (joining two paths isn't supported yet).
     pub fn join(&self, base: &Element, frames: u32, next: &MotionTween, next_base: &Element) -> Option<MotionTween> {
         let pa = Props::of(base);
-        if frames > 0 && self.split_at(&pa, frames) == *next && self.apply(base, frames as f32) == *next_base {
+        if frames > 0 && self.split_at(&pa, frames).as_ref() == Some(next) && self.apply(base, frames as f32) == *next_base {
             return Some(self.clone());
         }
         if self.path.is_some() || next.path.is_some() || frames == 0 {
@@ -397,7 +397,7 @@ mod tests {
             k.ease = Easing::CubicBezier(0.4, 0.0, 0.2, 1.0);
         }
         let props = Props::of(&base);
-        let tail = m.split_at(&props, 6);
+        let tail = m.split_at(&props, 6).unwrap();
         let tail_base = m.apply(&base, 6.0);
         assert_eq!(m.join(&base, 6, &tail, &tail_base), Some(m.clone()));
     }

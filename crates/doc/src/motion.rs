@@ -1560,7 +1560,8 @@ impl MotionTween {
     /// two keeps the motion: each track gets a key at the cut with the value it had there, and
     /// the motion path is cut where the object is). `base` is the object's own values; the
     /// second half's object must be this one as it looks at `frame`.
-    pub fn split_at(&self, base: &Props, frame: u32) -> MotionTween {
+    /// Returns `None` if rebasing explicit path rotation would clip a Rotation key.
+    pub fn split_at(&self, base: &Props, frame: u32) -> Option<MotionTween> {
         let tracks = self
             .tracks
             .iter()
@@ -1574,7 +1575,7 @@ impl MotionTween {
             })
             .collect();
         let mut tail = MotionTween { target: self.target, tracks, path: None, path_timing: None, exact_path_affine: self.exact_path_affine, orient: self.orient, pins: Vec::new(), keep_area: self.keep_area };
-        let Some(op) = self.on_path(base) else { return tail };
+        let Some(op) = self.on_path(base) else { return Some(tail) };
         let f = frame as f32;
         match op.walk().tail(op.distance(f)) {
             // The cut path starts where the object is; the X/Y keys go on timing it, and the
@@ -1611,13 +1612,20 @@ impl MotionTween {
             }
         }
         // What the path has turned the object so far, the second half starts from.
-        let turn = op.path_rotation(f) + if self.orient { op.turn(f) } else { 0.0 };
+        let path_turn = op.path_rotation(f);
+        let turn = path_turn + if self.orient { op.turn(f) } else { 0.0 };
         if turn != 0.0 && let Some(t) = tail.track_mut(Property::Rotation) {
             for k in &mut t.keys {
-                k.value = Property::Rotation.clamp(k.value + turn);
+                let shifted = k.value + turn;
+                // The explicit turn was applied after the original Rotation clamp. Clipping it
+                // here loses part of that turn. Tangent-only orientation keeps its legacy clamp.
+                if path_turn != 0.0 && !Property::Rotation.range().contains(&shifted) {
+                    return None;
+                }
+                k.value = Property::Rotation.clamp(shifted);
             }
         }
-        tail
+        Some(tail)
     }
 
     /// The tween played backwards over a span whose last frame is `last` frames in (Reverse
@@ -1847,7 +1855,7 @@ mod tests {
         }
         assert!((scale(&m, &base, 8.0).1 - 40.0).abs() < 1e-3, "twice as wide, half as tall");
         // Cutting the span keeps what shows on both sides.
-        let tail = m.split_at(&props, 10);
+        let tail = m.split_at(&props, 10).unwrap();
         let tail_base = m.apply(&base, 10.0);
         for f in 10..=16 {
             let (a, b) = (scale(&m, &base, f as f32), scale(&tail, &tail_base, (f - 10) as f32));
@@ -1948,7 +1956,7 @@ mod tests {
         let mut m = MotionTween::new(ElementId(1));
         m.set_key(Property::X, 10, 100.0, 0.0);
         m.set_key(Property::Y, 6, 60.0, 0.0);
-        let tail = m.split_at(&Props::of(&base), 4);
+        let tail = m.split_at(&Props::of(&base), 4).unwrap();
         let tail_base = m.apply(&base, 4.0);
         for f in 4..=12u32 {
             let a = m.apply(&base, f as f32).transform.translation();
@@ -2030,7 +2038,7 @@ mod tests {
         assert!(motion.set_path(&s_path(), &props, 48));
         assert!(motion.set_path_timing(vec![(0.0, Easing::QuadIn), (0.5, Easing::CubicOut)], -360.0));
         let cut = 17;
-        let tail = motion.split_at(&props, cut);
+        let tail = motion.split_at(&props, cut).unwrap();
         let pose = motion.apply(&base, cut as f32);
         for frame in [cut, 20, 24, 35, 48] {
             let original = motion.apply(&base, frame as f32);
@@ -2054,7 +2062,7 @@ mod tests {
         assert!(motion.set_path_timing(vec![(0.0, Easing::QuadIn)], -360.0));
 
         let cut = 2;
-        let tail = motion.split_at(&props, cut);
+        let tail = motion.split_at(&props, cut).unwrap();
         let pose = motion.apply(&base, cut as f32);
         for frame in cut..=12 {
             let original = motion.apply(&base, frame as f32);
@@ -2144,7 +2152,7 @@ mod tests {
         m.orient = true;
         m.set_key(Property::Rotation, 20, 45.0, 0.0);
         for cut in [7u32, 20, 25] {
-            let tail = m.split_at(&Props::of(&base), cut);
+            let tail = m.split_at(&Props::of(&base), cut).unwrap();
             let tail_base = m.apply(&base, cut as f32);
             for f in cut..=30 {
                 let (a, b) = (m.apply(&base, f as f32), tail.apply(&tail_base, (f - cut) as f32));
@@ -2474,7 +2482,7 @@ mod tests {
         let props = Props::of(&base);
         assert_eq!(m.pin(1, 6, &props), Ok(()));
         for cut in [3u32, 6, 10] {
-            let tail = m.split_at(&props, cut);
+            let tail = m.split_at(&props, cut).unwrap();
             let tail_base = m.apply(&base, cut as f32);
             assert_eq!(tail.pins.len(), usize::from(cut < 6), "cut {cut}");
             for f in cut..=24 {
@@ -2681,7 +2689,7 @@ mod tests {
         let e = m.apply(&base, 7.0);
         assert!(matches!(e.kind.filters().unwrap()[0].filter, crate::Filter::DropShadow { knockout: true, quality: 3, hide_object: false, .. }));
         // Splitting the span keeps every frame: the second half starts with what held there.
-        let tail = m.split_at(&Props::of(&base), 5);
+        let tail = m.split_at(&Props::of(&base), 5).unwrap();
         assert_eq!(tail.track(quality).unwrap().keys.iter().map(|k| (k.frame, k.value)).collect::<Vec<_>>(), [(0, 3.0), (3, 2.0)]);
         assert_eq!(tail.track(knock).unwrap().keys.iter().map(|k| (k.frame, k.value)).collect::<Vec<_>>(), [(0, 0.0), (1, 1.0)]);
         // A kind without the switch takes no key value from it (a blur has no Knockout).
@@ -2867,7 +2875,7 @@ mod tests {
         assert_eq!(s.track(fp(0, FilterParam::BlurX)).map(|t| t.keys.iter().map(|k| k.frame).collect::<Vec<_>>()), Some(vec![0, 28]));
         // Split, then join: the same motion on every frame.
         let props = Props::of(&base);
-        let tail = m.split_at(&props, 7);
+        let tail = m.split_at(&props, 7).unwrap();
         let tail_base = m.apply(&base, 7.0);
         let j = m.join(&base, 7, &tail, &tail_base).expect("joins");
         for f in 0..=20 {

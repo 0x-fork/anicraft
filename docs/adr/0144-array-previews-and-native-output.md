@@ -114,6 +114,8 @@ eases. Back, Bounce and Elastic are refused for that family. Timeline conversion
 refuses property combinations it cannot preserve, including some animated scales that cross
 zero and some pivot and filter changes. Property easing edits reject requests that include
 an X or Y segment governed by explicit path timing. Other properties and position segments
-on untimed extensions can still be eased. Explicit path timing still has editing edge cases.
+on untimed extensions can still be eased. A split is refused when carrying explicit path turn
+into the tail would put a Rotation key outside its allowed range. The same check applies to
+frame-range edits that split a tween. Explicit path timing still has editing edge cases.
 Non-uniform or reflected placement can change the evaluated pacing or turn. Splitting an
 inward Spiral while it is stationary at zero radius can lose its remaining path-driven rotation.

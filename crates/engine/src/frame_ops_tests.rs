@@ -60,6 +60,110 @@ fn close(a: &[(u64, [f32; 6])], b: &[(u64, [f32; 6])]) -> bool {
     a.len() == b.len() && a.iter().zip(b).all(|(a, b)| a.0 == b.0 && a.1.iter().zip(b.1).all(|(x, y)| (x - y).abs() < 0.05))
 }
 
+fn motion_with_timing_boundary([from_rotation, to_rotation]: [f32; 2], turn: f32) -> Keyframe {
+    let mut k = key(0, 19, vec![el(2, 5.0)]);
+    let base = anicraft_doc::Props::of(&k.elements[0]);
+    let mut path = Path::new();
+    path.move_to(Vec2::new(5.0, 10.0)).line_to(Vec2::new(105.0, 10.0));
+    let mut motion = MotionTween::new(ElementId(2));
+    assert!(motion.set_path(&path, &base, 10));
+    assert!(motion.set_path_timing(vec![(0.0, Easing::Linear)], turn));
+    assert!(motion.extend_to(18, Vec2::new(145.0, 50.0), &base));
+    motion.set_key(Property::Rotation, 18, to_rotation, from_rotation);
+    assert!(motion.has_path_timing_boundary() && motion.is_sane());
+    k.motion = Some(motion);
+    k
+}
+
+#[test]
+fn split_motion_refuses_to_clip_rotation_in_the_tail() {
+    for (cut, rotation, turn) in [
+        (10, [99_990.0; 2], 90.0),
+        (5, [-99_990.0; 2], -90.0),
+        (13, [99_990.0; 2], 90.0),
+        (5, [99_900.0, 99_990.0], 90.0), // The first tail value fits, but a later key would clip.
+    ] {
+        let mut s = session(vec![motion_with_timing_boundary(rotation, turn)]);
+        let before: Vec<_> = (0..19).map(|f| shown(&s, f)).collect();
+        let result = s.execute("motion.split", &json!({"frame": cut}));
+        // Check the first tail frame first so a regression reports the discontinuity at the cut.
+        for f in std::iter::once(cut).chain((0..19).filter(|&f| f != cut)) {
+            let after = shown(&s, f);
+            let before = &before[f as usize];
+            assert!(close(&after, before), "cut {cut}, frame {f}, split result {result:?}: {before:?} became {after:?}");
+        }
+        assert!(result.is_err(), "cut {cut}: an out-of-range tail must be refused");
+    }
+}
+
+#[test]
+fn split_motion_keeps_representable_poses_across_the_timing_boundary() {
+    for (cut, rotation) in [(1, 99_990.0), (5, 30.0), (10, 30.0), (13, 30.0)] {
+        let mut s = session(vec![motion_with_timing_boundary([rotation; 2], 90.0)]);
+        let before: Vec<_> = (0..19).map(|f| shown(&s, f)).collect();
+        s.execute("motion.split", &json!({"frame": cut})).unwrap();
+        assert_eq!(spans(&s), [(0, cut), (cut, 19 - cut)]);
+        for (f, before) in before.iter().enumerate() {
+            let after = shown(&s, f as u32);
+            assert!(close(&after, before), "cut {cut}, frame {f}: {before:?} became {after:?}");
+        }
+    }
+}
+
+#[test]
+fn frame_range_commands_refuse_a_lossy_split_atomically_across_layers() {
+    let mut s = session(vec![key(0, 19, vec![el(1, 0.0)])]);
+    let ordinary = s.layer;
+    let extended = LayerId(s.doc.alloc_id());
+    let mut layer = anicraft_doc::Layer::new(extended, "Explicit timing");
+    layer.keyframes = vec![Arc::new(motion_with_timing_boundary([99_990.0; 2], 90.0))];
+    s.doc.timeline_mut(0).layers.push(Arc::new(layer));
+    let saved = s.doc.clone();
+    s.mark_saved();
+    s.execute("layer.rename", &json!({"layer": ordinary.0, "name": "First edit"})).unwrap();
+    let changed = s.doc.clone();
+    s.execute("layer.rename", &json!({"layer": ordinary.0, "name": "Second edit"})).unwrap();
+    let redo = s.doc.clone();
+    s.undo().unwrap();
+    assert!(s.is_dirty() && s.can_undo() && s.can_redo());
+    s.set_frame(7);
+    s.selection.insert(ordinary, ElementId(1));
+    s.selection.insert(extended, ElementId(2));
+    let selection = s.selection.clone();
+    let state = (s.state, s.revision, s.layer, s.frame);
+    let layers = [ordinary.0, extended.0];
+    s.execute("timeline.copy_frames", &json!({"layers": layers, "frame": 0, "count": 19})).unwrap();
+    let poses = |s: &Session| (0..19).map(|f| {
+        s.timeline().layers.iter().map(|layer| {
+            evaluate_layer_elements(layer, f).unwrap().1.iter().map(|e| e.transform).collect::<Vec<_>>()
+        }).collect::<Vec<_>>()
+    }).collect::<Vec<_>>();
+    let before = poses(&s);
+
+    // Copy and Cut split at the far edge. Paste splits the first layer before hitting the second.
+    let range = json!({"layers": layers, "frame": 0, "count": 10});
+    let paste = json!({"layer": ordinary.0, "frame": 10});
+    for (command, params) in [("timeline.copy_frames", &range), ("timeline.cut_frames", &range), ("timeline.paste_frames", &paste)] {
+        let error = s.execute(command, params).unwrap_err();
+        assert!(matches!(error, EngineError::State(ref message) if message.contains("Convert to Frame-by-Frame Animation")), "{command}: {error}");
+        assert_eq!(s.doc, changed, "{command}");
+        assert_eq!(poses(&s), before, "{command}");
+        assert_eq!(s.selection, selection, "{command}");
+        assert_eq!((s.state, s.revision, s.layer, s.frame), state, "{command}");
+        assert!(s.is_dirty(), "{command}");
+        assert_eq!(s.frame_clipboard.count, 19, "{command}");
+    }
+    s.undo().unwrap();
+    assert_eq!(s.doc, saved);
+    assert!(s.execute("motion.split", &json!({"layer": extended.0, "frame": 10})).is_err());
+    assert_eq!(s.doc, saved);
+    assert!(!s.is_dirty());
+    s.redo().unwrap();
+    assert_eq!(s.doc, changed);
+    s.redo().unwrap();
+    assert_eq!(s.doc, redo);
+}
+
 /// Reverses `from..=to` and checks the frames in it play backwards, frame for frame, and the
 /// frames before it show what they did.
 fn reverse_mirrors(s: &mut Session, p: Value, from: u32, to: u32) {
