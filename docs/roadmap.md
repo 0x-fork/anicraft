@@ -116,6 +116,8 @@ the changelog.
 | P-059 | AniCraft on Android tablets ([#677](https://github.com/storytold/anicraft/issues/677)) | Preferences, platforms | L, ADR | a product decision for the person: touch and pen input, a store, a build we can test | platform |
 | P-060 | Effects built from nodes, beyond the filters ([#605](https://github.com/storytold/anicraft/issues/605)): the reference app has none, so this is beyond parity; plug-in filters (P-051) come first | (beyond parity) | L, ADR | a product decision | render |
 | P-061 | Arrays of a symbol along a line, a grid, a circle or a spiral, and turning one into timeline animation (outside PR [#660](https://github.com/storytold/anicraft/issues/660)) | (beyond parity) | L, ADR | a product decision; its changes to stage tiles, the GPU renderer and motion tweens split out and measured | shell |
+| P-062 | Opening Lottie and dotLottie animations as editable layers, symbols, motion tweens with their eases, shape tweens and parent layers, through craft-libs' `craft-lottie`; what has no equivalent (trim paths, repeaters, expressions) baked per frame and reported ([ADR 0146](adr/0146-opening-lottie-animations-and-what-rive-needs.md); stages 1 and 2 done: shapes, symbols and motion tweens with eases; a user request) | (beyond parity) | L, ADR | | lottie |
+| P-063 | Opening Rive files ([ADR 0146](adr/0146-opening-lottie-animations-and-what-rive-needs.md)): held | (beyond parity) | L, ADR | a bounded `.riv` reader in craft-libs first (AGENTS.md rule 9), and a product decision on what a state machine becomes | lottie |
 
 ### Team
 
