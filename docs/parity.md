@@ -47,17 +47,17 @@ AniCraft is an independent, open-source project, and is not affiliated with or e
 | Video | 2 | 2 | 2 | 2 |
 | Interactivity and scripting | 6 | 4 | 5 | 3 |
 | Publishing and export | 11 | 2 | 3 | 7 |
-| Import formats | 6 | 4 | 5 | 2 |
+| Import formats | 7 | 4 | 5 | 2 |
 | Assets and sharing | 4 | 1 | 2 | 4 |
 | Accessibility | 4 | 2 | 1 | 0 |
 | Preferences and shortcuts | 6 | 2 | 0 | 1 |
 | Automation | 4 | 2 | 1 | 1 |
-| **All** | **216** | **57** | **48** | **27** |
+| **All** | **217** | **57** | **48** | **27** |
 
 The counts are of the rows below, so they weigh a small feature like a large one. The backlog,
 not this table, says what matters most.
 
-**Headless ([RFC-0052](https://github.com/storytold/craft-contrib/blob/main/rfcs/0052-headless-reach.md)): 17 yes, 1 no (window 1, os 0, engine-gap 0), 0 partial, 330 unknown.**
+**Headless ([RFC-0052](https://github.com/storytold/craft-contrib/blob/main/rfcs/0052-headless-reach.md)): 18 yes, 1 no (window 1, os 0, engine-gap 0), 0 partial, 330 unknown.**
 The **Headless** column at the end of each table says whether `anicraft-cli` and its MCP server (`anicraft-cli mcp`) can do the feature without the desktop window. An empty cell is `unknown`, the starting value. A row can be `yes` only when it cites a command id from the registry the CLI and the MCP server load (see the [command reference](guide/reference/commands.md)); the first rows are marked (a few more already cite ids, such as `align.match_width`, and can be checked next), and `yes` is never written without one. A checked row that isn't reachable says `no (<reach>)` or `partial (<reach>)`, where the reach is `window` (needs the desktop window, a dialog or the pointer), `os` (needs an OS or online service the engine doesn't wrap) or `engine-gap` (could be a command, isn't one yet). A `partial` row's notes also say which part a headless client can do. Update the counts here when you mark rows.
 
 ## Workspace and panels
@@ -457,6 +457,7 @@ The **Headless** column at the end of each table says whether `anicraft-cli` and
 | Colour palettes: `.gpl`, our JSON | **done** | |
 | Colour palettes: Adobe formats | **won't do** | Proprietary. |
 | Data tables: CSV, TSV, JSON | **ours** | [ADR 0118](adr/0118-data-tables-that-drive-animation.md). |
+| Lottie and dotLottie animations | **ours** | [ADR 0146](adr/0146-opening-lottie-animations-and-what-rive-needs.md); [opening Lottie animations](guide/opening-animate-files.md#lottie-animations). Shape layers, solids and precompositions as layers and symbols; layer movement as motion tweens with their eases and holds. Missing (each named in the report): animated paths, mattes, images, text, trim paths and the other modifiers, parenting as parent layers (P-062). Rive is held (P-063). | yes: `file.open` |
 
 ## Assets and sharing
 

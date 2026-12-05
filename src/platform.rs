@@ -1100,8 +1100,8 @@ pub fn filters(cmd: &str) -> (&'static str, &'static [&'static str]) {
         "file.export_video" => (tr_noop!("Video (WebM or MP4)"), &["webm", "mp4"]),
         // Whatever the ffmpeg on this computer reads (ADR 0116); these are the common ones.
         "file.import_video" | "layer.set_video" => (tr_noop!("Video"), &["mp4", "mov", "m4v", "webm", "mkv", "avi", "mpg", "mpeg", "wmv", "flv", "ogv", "gif"]),
-        // Opening also imports .fla archives and .xfl packages.
-        "file.open" => (tr_noop!("Documents"), &["anicraft", "fla", "xfl"]),
+        // Opening also imports .fla archives, .xfl packages and Lottie animations.
+        "file.open" => (tr_noop!("Documents"), &["anicraft", "fla", "xfl", "lottie", "json"]),
         "plugin.install" => (tr_noop!("WebAssembly plug-in"), &["wasm"]),
         "macro.run" | "macro.import" => (tr_noop!("Saved command"), &["json"]),
         "brush.preset_export" | "brush.preset_import" => (tr_noop!("Brush set"), &["json"]),

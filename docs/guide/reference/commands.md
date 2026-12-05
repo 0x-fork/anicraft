@@ -13,7 +13,7 @@ This page is generated from the command registry, so it always matches the versi
 - **New from Template…** `file.new_from_template`
   Parameters: `{template? (a built-in template's id, from file.templates) | path? (a template file: any .anicraft opens as a new, untitled document)}`
 - **Open…** `file.open` · **Ctrl+O** (macOS **⌘O**)
-  Parameters: `{path, unsaved? (opens it as unsaved work: a restored copy), untitled? (with no file name, so Save asks for one)}`
+  Parameters: `{path (.anicraft; an Animate .fla, .xfl or XFL folder; a Lottie .json or dotLottie .lottie animation, opened as a new unsaved document → {report, left_out, layers, motion_tweens}), unsaved? (opens it as unsaved work: a restored copy), untitled? (with no file name, so Save asks for one)}`
 - **Save** `file.save` · **Ctrl+S** (macOS **⌘S**)
   Parameters: `{path?, confirm?}`
 - **Save As…** `file.save_as` · **Ctrl+Shift+S** (macOS **⇧⌘S**)

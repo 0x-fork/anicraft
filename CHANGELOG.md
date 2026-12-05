@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+* **Opening Lottie animations** (backlog P-062, ADR 0146; a user request). **File › Open…**
+  opens a Lottie `.json` or dotLottie `.lottie` file as a new, unsaved document (`file.open`):
+  layers in their order with their names and the frames they show, shapes with their fills,
+  strokes and gradients, precompositions as graphic symbols, and layers that move as motion
+  tweens that keep each key's ease and holds. What doesn't come across yet (animated paths,
+  mattes, images, text, trim paths and other modifiers, expressions) is named in the report.
 * **AI agents in the open window** (#818). With the ArtCraft Launcher's AI agents switch on, an
   agent such as Claude edits the AniCraft window you have open, through plain
   `anicraft-cli mcp`, with no port or token to set up; while AniCraft is closed it starts it,
@@ -88,6 +94,9 @@
     Create keyframe, the loop mode, a size slider and a pin. The arrow keys move through the
     frames and Enter picks. `library.symbol_frames` lists a symbol's frames a page at a time,
     and `element.set_loop` takes `keyframe: true`.
+* **Lottie export includes placed bitmaps** (#755, reported by henok-ts): imported images and
+  other placed bitmaps become image layers with embedded PNG assets, keeping their tweens,
+  opacity and masks. Bitmap fills are still named in the export report.
 * **Third issue batch** (M8, ADR 0136; backlog P-012, P-018, P-020, P-021). Fifteen pull
   requests from outside, merged with their commits and listed below, by Yusuf Mantam (YusufMntm),
   Ap3pp3rs94 and Will Makes (WillMakes), with these fixes on top:
