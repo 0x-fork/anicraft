@@ -1,6 +1,6 @@
 # ADR 0146: Opening Lottie animations, and what Rive would need
 
-* Status: proposed (2026-12-03), exploration
+* Status: accepted (2026-12-04) for stages 1 and 2; stages 3 and 4 open. Proposed 2026-12-03
 * Relates to: ADR 0089 (Lottie export with keyframes and eases), ADR 0016 (motion tweens),
   ADR 0081 (ease presets and custom eases), ADR 0113 (parent layers), ADR 0070 (soft masks),
   ADR 0021 (SVG import: report what can't come across), ADR 0125 (the roadmap as a guideline),
@@ -26,7 +26,7 @@ What we have:
   centres on things AniCraft has differently or not at all: state machines with inputs, blend
   states, constraints, meshes driven by bones, and runtime data binding.
 
-## Decision (proposed)
+## Decision
 
 ### Lottie: a new importer, `crates/lottie` (L2)
 
@@ -80,6 +80,19 @@ description (a craft-libs issue and RFC, not an AniCraft PR), and second, a prod
 what a state machine becomes in AniCraft (scripts and frame labels, as ADR 0024's button events
 do, or nothing). Until both, P-063 is held: we don't ship a partial Rive import that drops the
 interactivity Rive files exist for.
+
+### What the first PR does
+
+Stages 1 and 2, opened through `file.open` (`.json` whose text starts as a Lottie document, and
+`.lottie`): shape layers, groups, rectangles, ellipses, stars, polygons and paths with solid
+fills, strokes and gradient fills; solid layers; precompositions as graphic symbols; in and out
+points; and each layer transform as a motion tween, one property track per animated property,
+each key's ease as a custom cubic ease and a hold as a key on the frame before the next.
+Parenting and null layers are composed into the child's transform rather than becoming parent
+layers (a parent that changes over time is not yet a parent layer feature, ADR 0113). Left for
+later stages and named in the report: animated paths, mattes, images, text, effects, masks,
+expressions, curved motion paths, animated anchors and skew, gradient strokes, trim paths and
+the other modifiers. `file.import_to_library` and the export round-trip test are not in it.
 
 ## Consequences
 

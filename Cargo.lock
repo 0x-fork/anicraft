@@ -315,6 +315,7 @@ dependencies = [
  "anicraft-doc",
  "anicraft-fla",
  "anicraft-geom",
+ "anicraft-lottie",
  "anicraft-plugins",
  "anicraft-render",
  "anicraft-svg",
@@ -394,6 +395,17 @@ dependencies = [
  "craft-html",
  "pulldown-cmark",
  "serde_json",
+]
+
+[[package]]
+name = "anicraft-lottie"
+version = "0.3.0"
+dependencies = [
+ "anicraft-doc",
+ "anicraft-geom",
+ "craft-lottie",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

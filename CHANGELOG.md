@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+* **Opening Lottie animations** (backlog P-062, ADR 0146; a user request). **File › Open…**
+  opens a Lottie `.json` or dotLottie `.lottie` file as a new, unsaved document (`file.open`):
+  layers in their order with their names and the frames they show, shapes with their fills,
+  strokes and gradients, precompositions as graphic symbols, and layers that move as motion
+  tweens that keep each key's ease and holds. What doesn't come across yet (animated paths,
+  mattes, images, text, trim paths and other modifiers, expressions) is named in the report.
+
 * **Pointing at a swatch previews it** (backlog P-025, #436). While the colour picker is open,
   the swatch under the pointer shows on the selected shapes' fills or strokes (from Properties or
   the Colour panel) or, from the Stage swatch, on the stage, until the pointer leaves. Only the

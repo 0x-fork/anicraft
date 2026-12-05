@@ -27,6 +27,7 @@ anicraft-fla = { path = "crates/fla" }
 anicraft-xml = { path = "crates/xml" }
 anicraft-flamedia = { path = "crates/flamedia" }
 anicraft-svg = { path = "crates/svg" }
+anicraft-lottie = { path = "crates/lottie" }
 anicraft-text = { path = "crates/text" }
 anicraft-plugins = { path = "crates/plugins" }
 anicraft-audio = { path = "crates/audio" }
