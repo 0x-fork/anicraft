@@ -175,9 +175,7 @@ impl FrameJob {
         }
         let onion = self.onion.as_ref().filter(|o| o.shows());
         let mut list = match (&self.front, onion) {
-            (Some(front), skin) if skin.is_some() || self.focus.is_some() => {
-                compose_inside(&self.doc, self.frame, front, skin)
-            }
+            (Some(front), Some(skin)) => display_list_inside(&self.doc, self.frame, front, skin),
             _ => display_list_for(&self.doc, self.frame, self.onion.as_ref(), self.camera),
         };
         if let Some(frames) = &self.reference {
@@ -277,19 +275,15 @@ fn foreground_array(list: &mut DisplayList, focus: &[ElementId]) {
 /// onion skin on (not Edit Multiple Frames), the timeline the symbol was opened from shows its
 /// own onion frames too, dimmed with it (ADR 0061).
 pub fn display_list_inside(doc: &Document, frame: u32, front: &Front, skin: &OnionSkin) -> DisplayList {
-    compose_inside(doc, frame, front, Some(skin))
-}
-
-fn compose_inside(doc: &Document, frame: u32, front: &Front, skin: Option<&OnionSkin>) -> DisplayList {
     let (scene, local) = doc.locate(frame);
     let tl = &front.timeline;
-    let parent = front.parent.as_ref().zip(skin.filter(|s| s.ghosts && !s.edit_multiple));
+    let parent = front.parent.as_ref().filter(|_| skin.ghosts && !skin.edit_multiple);
     let mut dl = DisplayList::default();
     // Back to front: the picture's layers from the bottom up, each its own timeline.
     for l in doc.timeline(scene).layers.iter().rev() {
         if l.id == front.layer {
-            dl.append(crate::onion::compose_timeline(tl, front.frame, skin, |f| anicraft_doc::evaluate_timeline_at(doc, tl, f, front.at)));
-        } else if let Some((p, skin)) = parent.filter(|(p, _)| p.layer == l.id) {
+            dl.append(crate::onion::compose_timeline(tl, front.frame, Some(skin), |f| anicraft_doc::evaluate_timeline_at(doc, tl, f, front.at)));
+        } else if let Some(p) = parent.filter(|p| p.layer == l.id) {
             dl.append(parent_onion(doc, p, front, skin));
         } else {
             dl.append(anicraft_doc::evaluate_timeline(doc, &anicraft_doc::Timeline { layers: vec![l.clone()] }, local));
@@ -1240,6 +1234,38 @@ mod tests {
         release.send(()).unwrap();
         assert!(service.request(discarded.clone()).is_none());
         assert!(service.wait_for(discarded.key, 3_000).is_some());
+    }
+
+    #[test]
+    fn focused_stage_picture_keeps_surrounding_layer_masks_without_onion_skin() {
+        use serde_json::json;
+        let mut s = crate::Session::default();
+        let artwork = s.layer;
+        s.execute("draw.rect", &json!({"x": 0, "y": 0, "w": 80, "h": 40})).unwrap();
+        let masked = s.selection.ids().next().unwrap();
+        s.execute("layer.new", &json!({})).unwrap();
+        let mask_layer = s.layer;
+        s.execute("draw.rect", &json!({"x": 0, "y": 0, "w": 40, "h": 40})).unwrap();
+        s.execute("layer.set_properties", &json!({"layer": mask_layer.0, "type": "mask", "mask": "alpha"})).unwrap();
+        s.execute("layer.set_properties", &json!({"layer": artwork.0, "type": "masked"})).unwrap();
+        s.execute("layer.new", &json!({})).unwrap();
+        s.execute("draw.rect", &json!({"x": 100, "y": 0, "w": 40, "h": 40})).unwrap();
+        let focus = s.selection.ids().next().unwrap();
+        let open = s.timeline().layers.iter().find(|l| l.id == s.layer).unwrap().clone();
+        let front = Front {
+            layer: s.layer,
+            timeline: anicraft_doc::Timeline { layers: vec![open] },
+            frame: 0,
+            at: Affine::IDENTITY,
+            parent: None,
+        };
+        let plain = job(&s.doc, s.state, 0).inside(Some(Arc::new(front)));
+        let focused = plain.clone().dim_around(Some(Arc::from([focus])));
+        let clip = |list: &DisplayList| list.items.iter().find(|i| i.element == masked).unwrap().clip;
+        let plain_list = plain.display_list();
+        let focused_list = focused.display_list();
+        assert_eq!(plain_list.clip_mode(clip(&plain_list).unwrap()), anicraft_doc::MaskMode::Alpha);
+        assert_eq!(focused_list.clip_mode(clip(&focused_list).unwrap()), anicraft_doc::MaskMode::Alpha);
     }
 
     #[test]
