@@ -1093,15 +1093,15 @@ pub fn filters(cmd: &str) -> (&'static str, &'static [&'static str]) {
         "file.export_svg" => (tr_noop!("SVG image"), &["svg"]),
         "file.export_lottie" => (tr_noop!("Lottie animation"), &["json"]),
         "file.export_html" => (tr_noop!("Web page"), &["html", "htm"]),
-        "file.import" => (tr_noop!("Drawing, image or sound"), &["svg", "png", "jpg", "jpeg", "wav", "wave", "ogg", "oga", "mp3"]),
+        "file.import" => (tr_noop!("Drawing, image or sound"), &["svg", "png", "jpg", "jpeg", "psd", "wav", "wave", "ogg", "oga", "mp3"]),
         "file.import_to_library" => (tr_noop!("Sound, image or drawing"), &["wav", "wave", "ogg", "oga", "mp3", "png", "jpg", "jpeg", "svg"]),
         "file.export_audio" => (tr_noop!("WAV sound"), &["wav"]),
         "file.export_sprite_sheet" => (tr_noop!("PNG sprite sheet"), &["png"]),
         "file.export_video" => (tr_noop!("Video (WebM or MP4)"), &["webm", "mp4"]),
         // Whatever the ffmpeg on this computer reads (ADR 0116); these are the common ones.
         "file.import_video" | "layer.set_video" => (tr_noop!("Video"), &["mp4", "mov", "m4v", "webm", "mkv", "avi", "mpg", "mpeg", "wmv", "flv", "ogv", "gif"]),
-        // Opening also imports .fla archives and .xfl packages.
-        "file.open" => (tr_noop!("Documents"), &["anicraft", "fla", "xfl"]),
+        // Opening also imports .fla archives, .xfl packages and Lottie animations.
+        "file.open" => (tr_noop!("Documents"), &["anicraft", "fla", "xfl", "lottie", "json"]),
         "plugin.install" => (tr_noop!("WebAssembly plug-in"), &["wasm"]),
         "macro.run" | "macro.import" => (tr_noop!("Saved command"), &["json"]),
         "brush.preset_export" | "brush.preset_import" => (tr_noop!("Brush set"), &["json"]),
