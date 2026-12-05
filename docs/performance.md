@@ -551,6 +551,52 @@ failed in the parallel workspace run at the assertion that submissions wait betw
 The test passed in a process by itself. The rest of the workspace suite and the exhaustive
 command fuzzer passed separately.
 
+### Filtered Motion Tween playback across a tile seam (PR #660)
+
+The earlier observation used ordinary editor playback with the Array preview inactive. On
+Windows with Intel Arc Vulkan and Auto rendering at 100% zoom, a 24-frame Motion Tween moved
+a symbol with Glow and Drop Shadow across the x=512 tile seam. Starting with an empty stage
+cache, the recorded comparison saw five mixed-frame UI passes on the Array branch and zero
+on the pre-Array baseline (`4a75c49`). The evaluated poses agreed. The report records the
+window backend and playback mode. Per-tile rasterizer and fallback status remain unknown
+for that run. The earlier stage path painted ready tiles over retained placeholders one
+tile at a time, which could expose both poses after a partial worker pass.
+[PR #660 reproduction](https://github.com/storytold/anicraft/pull/660)
+
+The stage presents a complete target frame, holds the previous complete frame for the same
+view, or paints only the backdrop. The worker can still publish one tile before its neighbour.
+The CPU fixtures read the stripe in the textures selected by one egui paint pass. They cover
+look-ahead arriving on either side first with an opaque stage, a transparent stage, and a seam
+at the stage/pasteboard edge. A gated worker pass covers a playhead that advances before the
+second tile finishes. The backdrop checks cover cold start, pan, zoom, document edit, and
+tile eviction.
+
+The native probe uses the same two samples and three distinguishable poses. It gates the
+right tile during both cold startup and a later look-ahead pass, advances the playhead while
+that pass is pending, and loops back to the warm first frame. It runs on opaque and transparent
+stages. The probe checks the bytes of registered GPU textures selected for painting and
+requires a backdrop-only pass while the first batch is partial. On Windows with Intel Arc
+integrated graphics, Vulkan driver 101.9175, both backgrounds held the first pose across the
+seam while the playhead advanced and the warm batch was partial. Both samples agreed for each
+completed pose and on the warm loop. Run it with `ANICRAFT_PLAYBACK_GPU_REQUIRED=1`,
+`WGPU_BACKEND=vulkan` and
+`cargo test --locked --bin anicraft native_playback_presents_whole_cold_and_warm_frames -- --nocapture --test-threads=1`.
+
+These checks use direct playhead steps and a controlled delay. Wall-clock scheduling of the
+original 24-frame loop, the window swapchain, native pasteboard seams, camera and reference-video
+views, other GPU backends, GPU readback presentation, and GPU-to-CPU fallback during a batch
+remain outside the probe.
+
+The editor's playback control is blocked during an active Array preview. Auto can paint
+CPU-rendered patches during an eligible Linear Blur drag and replace them with exact tiles.
+Other active Array previews can use per-tile placeholders while exact tiles arrive. The CPU
+Blur preview fixtures passed provisional drag and invalidation checks and compared settled
+pixels with the exact render. The native Glow and Drop Shadow Array fixture passed its
+drag and settle checks on the same Intel Arc Vulkan device. Its assertions cover the preview
+lifecycle and cache, while cross-seam pixel coherence during an incomplete active preview
+remains unmeasured. Separate stopped-stage CPU fixtures passed their partial-overlap,
+pasteboard, and zoom assertions.
+
 ### Gradient selection stipple (#295)
 
 The selection overlay inverts the artwork's 256-entry gradient ramp with alpha ignored. It
