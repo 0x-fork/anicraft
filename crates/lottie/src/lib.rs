@@ -294,6 +294,9 @@ impl Cx<'_> {
         if l.is_matte == Some(1) {
             self.report.note("track mattes (the matte layer is hidden, the layer it shapes shows whole)");
         }
+        if l.three_d == Some(1) {
+            self.report.note("3D layers (drawn flat)");
+        }
         if l.effects.as_ref().is_some_and(|e| !e.is_empty()) {
             self.report.note("layer effects");
         }
