@@ -85,6 +85,7 @@ pub mod paint_preview;
 pub mod params;
 pub mod plugin_export;
 pub mod player;
+mod psd;
 pub mod publish;
 pub mod vfs;
 pub mod video;

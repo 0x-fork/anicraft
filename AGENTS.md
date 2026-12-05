@@ -100,6 +100,7 @@ A crate depends only on lower layers; nothing below `src/` uses egui, eframe or 
 - `unsafe_code = "forbid"`: no workspace module allows `unsafe`. The plug-in SDK in `examples/plugins/sdk` is outside the workspace and uses it for WebAssembly host calls.
 - `deny.toml` is the dependency policy (permissive licences; craft-libs, pinned by `rev`, is the one Git source). Assets get an `ATTRIBUTION.md` row with licence text in `licenses/`; fonts come from craft-fonts via `CRAFT_FONTS_DIR`. Legal notes: `docs/legal/compliance.md`.
 - `scripts/git-hooks` refuses commits on `main` (`git config core.hooksPath scripts/git-hooks`). Branches are `feat/`, `fix/`, `docs/` or `m<N>/<topic>`; subjects use conventional prefixes (`feat(render): ...`), and milestone work ends with `(M5)`. Credits: `AUTHORS.md`.
+- Test corpora: hand-written XFL in `crates/xfl/tests/corpus/` (ADR 0035); third-party `.fla` files pinned by URL and sha256 in `crates/fla/tests/corpus.tsv` (`scripts/fetch-fla-corpus.sh`, `ANICRAFT_FLA_CORPUS`); files made in Animate by a committed script in storytold/anicraft-corpus. Contributing to them: `docs/development.md` > Test corpora.
 - Build footprint (one `target/`, incremental off): `docs/development.md`.
 
 ## Checks
