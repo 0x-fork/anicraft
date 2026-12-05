@@ -418,6 +418,36 @@ fn a_placed_instance_breaks_apart_where_and_when_it_was() {
 }
 
 #[test]
+fn break_apart_refuses_to_change_explicit_path_timing_and_turn() {
+    let (mut s, [_, animated, _]) = three_layers();
+    {
+        let l = s.doc.timeline_mut(0).layer_mut(animated).unwrap();
+        let k = Arc::make_mut(&mut l.keyframes[0]);
+        let base = anicraft_doc::Props::of(&k.elements[0]);
+        let m = k.motion.as_mut().unwrap();
+        let mut path = Path::new();
+        path.move_to(Vec2::new(5.0, 10.0));
+        path.line_to(Vec2::new(105.0, 10.0));
+        path.line_to(Vec2::new(105.0, 110.0));
+        assert!(m.set_path(&path, &base, 7));
+        assert!(m.set_path_timing(vec![(0.0, Easing::QuadOut)], 80.0));
+    }
+    let v = s.execute("modify.layers_to_symbol", &json!({"layers": [animated.0]})).unwrap();
+    let holder = LayerId(v["layer"].as_u64().unwrap());
+    for place in [Affine::scale(2.0, 0.5), Affine::scale(-1.0, 1.0)] {
+        let l = s.doc.timeline_mut(0).layer_mut(holder).unwrap();
+        Arc::make_mut(&mut Arc::make_mut(&mut l.keyframes[0]).elements[0]).transform = place;
+        let before = s.doc.clone();
+        let err = s.execute("modify.break_apart_to_layers", &json!({})).unwrap_err();
+        assert!(err.to_string().contains("explicit motion path timing"));
+        assert_eq!(s.doc, before);
+    }
+    let l = s.doc.timeline_mut(0).layer_mut(holder).unwrap();
+    Arc::make_mut(&mut Arc::make_mut(&mut l.keyframes[0]).elements[0]).transform = Affine::scale(2.0, 2.0);
+    assert!(s.execute("modify.break_apart_to_layers", &json!({})).is_ok());
+}
+
+#[test]
 fn symbol_and_layer_conversions_say_why_they_can_t() {
     let (mut s, [a, _, _]) = three_layers();
     let before = s.doc.clone();
