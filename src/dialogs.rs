@@ -494,6 +494,7 @@ fn preferences(app: &mut App, ctx: &egui::Context) {
                                 form_note(ui, toggle_indent, text(Type::Caption, trn!("{n} more theme file in the folder is not listed.", "{n} more theme files in the folder are not listed.", app.themes.left_out)));
                             }
                             if choice != was {
+                                p.commit_theme();
                                 p.theme_follows_system = Some(choice == ThemeChoice::System);
                                 match choice {
                                     ThemeChoice::System => {}
@@ -555,6 +556,7 @@ fn preferences(app: &mut App, ctx: &egui::Context) {
                         // Apply on release so the slider doesn't move under the pointer while dragging.
                         if r.drag_stopped() || (r.changed() && !r.dragged()) {
                             p.ui_scale = pct / 100.0;
+                            p.commit_scale();
                         }
                     });
                 });

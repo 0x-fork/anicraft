@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* **Run-only `--theme` and `--scale` are no longer saved by unrelated preference writes** (#800).
+  Starting AniCraft with `--theme` or `--scale` now keeps your previously saved theme and
+  interface scale on disk when other settings (recent files, brushes, workspaces, rulers,
+  preferences) are saved; only choosing a theme or scale in Preferences replaces the saved value.
 * **Opening Lottie animations** (backlog P-062, ADR 0146; a user request). **File › Open…**
   opens a Lottie `.json` or dotLottie `.lottie` file as a new, unsaved document (`file.open`):
   layers in their order with their names and the frames they show, shapes with their fills,
