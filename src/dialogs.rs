@@ -566,7 +566,11 @@ fn preferences(app: &mut App, ctx: &egui::Context) {
                         if r.dragged() {
                             ui.data_mut(|d| d.insert_temp(draft_id, pct));
                         }
-                        if r.drag_stopped() || (r.changed() && !r.dragged()) {
+                        // Escape aborts a drag (egui still reports it stopped): drop the draft, keep the scale.
+                        let cancelled = r.drag_stopped() && ui.input(|i| i.key_pressed(egui::Key::Escape));
+                        if cancelled {
+                            ui.data_mut(|d| d.remove::<f32>(draft_id));
+                        } else if r.drag_stopped() || (r.changed() && !r.dragged()) {
                             ui.data_mut(|d| d.remove::<f32>(draft_id));
                             let scale = pct / 100.0;
                             // Releasing on the percentage already shown (the slider shows whole percents) keeps a
