@@ -1,6 +1,5 @@
 //! A motion tween played backwards (Reverse Frames, ADR 0140): frame `f` of the reversed span
 //! must show what frame `last − f` of the span showed.
-#![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
 use super::*;
 use crate::{ColorEffect, ElementKind, Shape};
