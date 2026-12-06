@@ -566,8 +566,9 @@ fn preferences(app: &mut App, ctx: &egui::Context) {
                         if r.dragged() {
                             ui.data_mut(|d| d.insert_temp(draft_id, pct));
                         }
-                        // Escape aborts a drag (egui still reports it stopped): drop the draft, keep the scale.
-                        let cancelled = r.drag_stopped() && ui.input(|i| i.key_pressed(egui::Key::Escape));
+                        // A drag that stops with no button released was aborted (Escape, even one another
+                        // window consumed first): drop the draft, keep the scale.
+                        let cancelled = r.drag_stopped() && !ui.input(|i| i.pointer.any_released());
                         if cancelled {
                             ui.data_mut(|d| d.remove::<f32>(draft_id));
                         } else if r.drag_stopped() || (r.changed() && !r.dragged()) {
