@@ -549,14 +549,24 @@ fn preferences(app: &mut App, ctx: &egui::Context) {
                     });
                     ui.add_space(4.0);
                     form_row(ui, LW, tr!("Interface scale"), |ui| {
-                        let mut pct = p.ui_scale * 100.0;
+                        // The value being dragged lives across frames: the slider writes while dragging, not on release.
+                        let draft_id = egui::Id::unique("pref_ui_scale_draft");
+                        let mut pct = ui.data(|d| d.get_temp::<f32>(draft_id)).unwrap_or(p.ui_scale * 100.0);
                         let r = with_type(ui, Type::Data, |ui| {
                             a11y::slider(ui, &mut pct, (crate::prefs::SCALE_RANGE.start() * 100.0)..=(crate::prefs::SCALE_RANGE.end() * 100.0), tr!("Interface scale"), a11y::SliderLook { suffix: " %", step: Some(5.0), max_decimals: Some(0), ..Default::default() })
                         });
                         // Apply on release so the slider doesn't move under the pointer while dragging.
+                        if r.dragged() {
+                            ui.data_mut(|d| d.insert_temp(draft_id, pct));
+                        }
                         if r.drag_stopped() || (r.changed() && !r.dragged()) {
-                            p.ui_scale = pct / 100.0;
-                            p.commit_scale();
+                            ui.data_mut(|d| d.remove::<f32>(draft_id));
+                            let scale = pct / 100.0;
+                            // Releasing on the value already shown keeps a run-only --scale as it is.
+                            if scale != p.ui_scale {
+                                p.ui_scale = scale;
+                                p.commit_scale();
+                            }
                         }
                     });
                 });
