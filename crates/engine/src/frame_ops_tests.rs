@@ -84,6 +84,7 @@ fn split_motion_refuses_to_clip_rotation_in_the_tail() {
         (5, [99_900.0, 99_990.0], 90.0), // The first tail value fits, but a later key would clip.
     ] {
         let mut s = session(vec![motion_with_timing_boundary(rotation, turn)]);
+        let original = s.doc.clone();
         let before: Vec<_> = (0..19).map(|f| shown(&s, f)).collect();
         let result = s.execute("motion.split", &json!({"frame": cut}));
         // Check the first tail frame first so a regression reports the discontinuity at the cut.
@@ -92,13 +93,17 @@ fn split_motion_refuses_to_clip_rotation_in_the_tail() {
             let before = &before[f as usize];
             assert!(close(&after, before), "cut {cut}, frame {f}, split result {result:?}: {before:?} became {after:?}");
         }
-        assert!(result.is_err(), "cut {cut}: an out-of-range tail must be refused");
+        let error = result.expect_err("an out-of-range tail must be refused");
+        assert!(matches!(&error, EngineError::State(message)
+            if message.contains("Rotation key outside its range") && message.contains("Convert to Frame-by-Frame Animation")), "cut {cut}: {error}");
+        assert_eq!(s.doc, original, "cut {cut}: a refused split changed the document");
     }
 }
 
 #[test]
 fn split_motion_keeps_representable_poses_across_the_timing_boundary() {
-    for (cut, rotation) in [(1, 99_990.0), (5, 30.0), (10, 30.0), (13, 30.0)] {
+    // At frame ten, the full 90° turn takes 99,910° to the inclusive upper bound.
+    for (cut, rotation) in [(1, 99_990.0), (5, 30.0), (10, 30.0), (10, 99_910.0), (13, 30.0)] {
         let mut s = session(vec![motion_with_timing_boundary([rotation; 2], 90.0)]);
         let before: Vec<_> = (0..19).map(|f| shown(&s, f)).collect();
         s.execute("motion.split", &json!({"frame": cut})).unwrap();
