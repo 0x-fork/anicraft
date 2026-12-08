@@ -426,6 +426,10 @@ pub fn config_dir_for(os: Os, portable: Option<&Path>, env: &dyn Fn(&str) -> Opt
 /// Where preferences, autosave, logs, plug-ins, templates and thumbnails live: the portable data
 /// folder, or the user's settings folder ([`config_dir_for`]).
 pub fn config_dir() -> Option<PathBuf> {
+    #[cfg(test)]
+    if let Some(d) = TEST_CONFIG_DIR.with(|d| d.borrow().clone()) {
+        return Some(d);
+    }
     config_dir_for(OS, placement().portable.as_deref(), &|k| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from))
 }
 
@@ -531,8 +535,16 @@ pub fn recovery_dir_overridden() -> bool {
 
 #[cfg(test)]
 thread_local! {
+    /// A test's own settings folder (each test runs on its own thread, so no other sees it).
+    static TEST_CONFIG_DIR: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
     /// A test's own recovery folder (each test runs on its own thread, so no other sees it).
     static TEST_RECOVERY_DIR: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Points this test's apps at a settings folder of its own (`None`: back to none).
+#[cfg(test)]
+pub fn set_config_dir_for_tests(dir: Option<PathBuf>) {
+    TEST_CONFIG_DIR.with(|d| *d.borrow_mut() = dir);
 }
 
 /// Points this test's apps at a recovery folder of its own (`None`: back to none).

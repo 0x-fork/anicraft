@@ -412,8 +412,15 @@ fn font_picker(ui: &mut egui::Ui, id: &str, name: &str, current: &FontChoice, fa
     picked
 }
 
+/// Where the Interface scale slider keeps the percentage being dragged until release.
+fn scale_draft_id() -> egui::Id {
+    egui::Id::unique("pref_ui_scale_draft")
+}
+
 fn preferences(app: &mut App, ctx: &egui::Context) {
     if !app.show_prefs {
+        // Closed mid-drag: the release never came, so the next opening shows the real scale.
+        ctx.data_mut(|d| d.remove::<f32>(scale_draft_id()));
         return;
     }
     let mut open = true;
@@ -531,6 +538,7 @@ fn preferences(app: &mut App, ctx: &egui::Context) {
                                 form_note(ui, toggle_indent, text(Type::Caption, trn!("{n} more theme file in the folder is not listed.", "{n} more theme files in the folder are not listed.", app.themes.left_out)));
                             }
                             if choice != was {
+                                p.commit_theme();
                                 p.theme_follows_system = Some(choice == ThemeChoice::System);
                                 match choice {
                                     ThemeChoice::System => {}
@@ -585,13 +593,30 @@ fn preferences(app: &mut App, ctx: &egui::Context) {
                     });
                     ui.add_space(4.0);
                     form_row(ui, LW, tr!("Interface scale"), |ui| {
-                        let mut pct = p.ui_scale * 100.0;
+                        // The value being dragged lives across frames: the slider writes while dragging, not on release.
+                        let draft_id = scale_draft_id();
+                        let mut pct = ui.data(|d| d.get_temp::<f32>(draft_id)).unwrap_or(p.ui_scale * 100.0);
                         let r = with_type(ui, Type::Data, |ui| {
                             a11y::slider(ui, &mut pct, (crate::prefs::SCALE_RANGE.start() * 100.0)..=(crate::prefs::SCALE_RANGE.end() * 100.0), tr!("Interface scale"), a11y::SliderLook { suffix: " %", step: Some(5.0), max_decimals: Some(0), ..Default::default() })
                         });
                         // Apply on release so the slider doesn't move under the pointer while dragging.
-                        if r.drag_stopped() || (r.changed() && !r.dragged()) {
-                            p.ui_scale = pct / 100.0;
+                        if r.dragged() {
+                            ui.data_mut(|d| d.insert_temp(draft_id, pct));
+                        }
+                        // A drag that stops with no button released was aborted (Escape, even one another
+                        // window consumed first): drop the draft, keep the scale.
+                        let cancelled = r.drag_stopped() && !ui.input(|i| i.pointer.any_released());
+                        if cancelled {
+                            ui.data_mut(|d| d.remove::<f32>(draft_id));
+                        } else if r.drag_stopped() || (r.changed() && !r.dragged()) {
+                            ui.data_mut(|d| d.remove::<f32>(draft_id));
+                            let scale = pct / 100.0;
+                            // Releasing on the percentage already shown (the slider shows whole percents) keeps a
+                            // run-only --scale such as 1.5000002 as it is.
+                            if pct.round() != (p.ui_scale * 100.0).round() {
+                                p.ui_scale = scale;
+                                p.commit_scale();
+                            }
                         }
                     });
                 });
