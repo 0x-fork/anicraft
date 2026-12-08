@@ -160,8 +160,8 @@ rfd.workspace = true
 # Pictures copied in other apps, for Paste (#263). The clipboard library eframe already uses
 # for text (MIT OR Apache-2.0), with the same features, so no crate is added to the build.
 arboard = { version = "3.6", default-features = false, features = ["image-data"] }
-# Sound output (Apache-2.0): WASAPI on Windows, CoreAudio on macOS, ALSA on Linux and the BSDs.
-cpal = { version = "0.18", optional = true }
+# Sound output (Apache-2.0): WASAPI on Windows, CoreAudio on macOS, PulseAudio on FreeBSD, ALSA on Linux.
+cpal = { git = "https://github.com/storytold/cpal", rev = "46a1628163deed5c3304e042897cf061df6e6ab1", optional = true }
 
 # macOS hands a double-clicked document to the app as an Apple Event, which winit 0.30 doesn't
 # deliver (ADR 0062). This small crate (MIT OR Apache-2.0, ~170 lines, read in full) registers the
@@ -193,7 +193,7 @@ wasm-bindgen-futures = "0.4"
 js-sys = "0.3"
 # Sound output in the browser (ADR 0095): cpal's Web Audio host, on the wasm-bindgen glue above
 # (Apache-2.0). The AudioContext opens on the first play, which is a click, as browsers ask.
-cpal = { version = "0.18", optional = true, features = ["wasm-bindgen"] }
+cpal = { git = "https://github.com/storytold/cpal", rev = "46a1628163deed5c3304e042897cf061df6e6ab1", optional = true, features = ["wasm-bindgen"] }
 # In the browser the page's language (navigator.languages) is the system's.
 sys-locale = { version = "0.3", features = ["js"] }
 web-sys = { version = "0.3", features = ["BeforeUnloadEvent", "Blob", "BlobPropertyBag", "CssStyleDeclaration", "DomRect", "DragEvent", "Document", "Element", "Event", "EventTarget", "File", "FileList", "HtmlAnchorElement", "HtmlCanvasElement", "HtmlElement", "HtmlInputElement", "KeyboardEvent", "MediaQueryList", "Navigator", "Storage", "Url", "Window", "console"] }
@@ -263,3 +263,7 @@ opt-level = 3
 
 [profile.web.package.anicraft-geom]
 opt-level = 3
+
+# GhostBSD ships a PulseAudio server.
+[target.'cfg(target_os = "freebsd")'.dependencies]
+cpal = { git = "https://github.com/storytold/cpal", rev = "46a1628163deed5c3304e042897cf061df6e6ab1", optional = true, features = ["pulseaudio"] }
