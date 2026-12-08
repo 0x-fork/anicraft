@@ -2630,6 +2630,39 @@ fn images_import_as_bitmaps_render_save_and_export() {
 }
 
 #[test]
+fn bmp_webp_and_gif_import_to_stage_and_library() {
+    use craft_image_codecs::{ChannelLayout, EncodeOptions, Format, Image};
+    let dir = std::env::temp_dir().join(format!("anicraft-bmp-import-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let rgba = [255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255];
+    let rgb: Vec<u8> = rgba.as_chunks::<4>().0.iter().flat_map(|p| [p[0], p[1], p[2]]).collect();
+    let bmp_path = dir.join("sprite.bmp");
+    std::fs::write(&bmp_path, craft_image_codecs::encode(&Image::from_u8(2, 2, ChannelLayout::Rgb, rgb).unwrap(), Format::Bmp, &EncodeOptions::default()).unwrap()).unwrap();
+    let webp_path = dir.join("sprite.webp");
+    std::fs::write(&webp_path, craft_image_codecs::encode(&Image::from_u8(2, 2, ChannelLayout::Rgba, rgba.to_vec()).unwrap(), Format::WebP, &EncodeOptions::default()).unwrap()).unwrap();
+    let gif_path = dir.join("sprite.gif");
+    std::fs::write(&gif_path, craft_image_codecs::encode(&Image::from_u8(2, 2, ChannelLayout::Rgba, rgba.to_vec()).unwrap(), Format::Gif, &EncodeOptions::default()).unwrap()).unwrap();
+
+    let mut s = Session::default();
+    let v = run(&mut s, "file.import", json!({"path": bmp_path.display().to_string(), "x": 10, "y": 20}));
+    assert_eq!((v["width"].as_f64(), v["height"].as_f64()), (Some(2.0), Some(2.0)));
+    assert_eq!(s.doc.bitmaps.len(), 1);
+    assert!(s.doc.bitmaps[0].png.starts_with(b"\x89PNG"));
+    assert_eq!(s.doc.bitmaps[0].pixels().unwrap().rgba, rgba);
+
+    let v = run(&mut s, "file.import_to_library", json!({"path": webp_path.display().to_string()}));
+    assert_eq!((v["width"].as_u64(), v["height"].as_u64()), (Some(2), Some(2)));
+    let v = run(&mut s, "file.import_to_library", json!({"path": gif_path.display().to_string()}));
+    assert_eq!((v["width"].as_u64(), v["height"].as_u64()), (Some(2), Some(2)));
+    assert_eq!(s.doc.bitmaps.len(), 3);
+
+    let v = run(&mut s, "file.drop", json!({"path": bmp_path.display().to_string(), "to": "stage", "x": 50, "y": 40}));
+    assert_eq!(v["elements"].as_array().map(Vec::len), Some(1), "{v}");
+    assert_eq!(s.doc.bitmaps.len(), 4);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn library_bitmaps_place_centred_on_the_stage() {
     let dir = std::env::temp_dir().join(format!("anicraft-libbitmap-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();

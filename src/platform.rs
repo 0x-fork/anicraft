@@ -1093,8 +1093,8 @@ pub fn filters(cmd: &str) -> (&'static str, &'static [&'static str]) {
         "file.export_svg" => (tr_noop!("SVG image"), &["svg"]),
         "file.export_lottie" => (tr_noop!("Lottie animation"), &["json"]),
         "file.export_html" => (tr_noop!("Web page"), &["html", "htm"]),
-        "file.import" => (tr_noop!("Drawing, image or sound"), &["svg", "png", "jpg", "jpeg", "psd", "wav", "wave", "ogg", "oga", "mp3"]),
-        "file.import_to_library" => (tr_noop!("Sound, image or drawing"), &["wav", "wave", "ogg", "oga", "mp3", "png", "jpg", "jpeg", "svg"]),
+        "file.import" => (tr_noop!("Drawing, image or sound"), &["svg", "png", "jpg", "jpeg", "bmp", "webp", "gif", "psd", "wav", "wave", "ogg", "oga", "mp3"]),
+        "file.import_to_library" => (tr_noop!("Sound, image or drawing"), &["wav", "wave", "ogg", "oga", "mp3", "png", "jpg", "jpeg", "bmp", "webp", "gif", "svg"]),
         "file.export_audio" => (tr_noop!("WAV sound"), &["wav"]),
         "file.export_sprite_sheet" => (tr_noop!("PNG sprite sheet"), &["png"]),
         "file.export_video" => (tr_noop!("Video (WebM or MP4)"), &["webm", "mp4"]),
@@ -1523,6 +1523,12 @@ mod tests {
                 let read = anicraft_engine::cmds_sound::is_sound(Path::new(&format!("take.{ext}")));
                 assert_eq!(extensions.contains(&ext), read, "{cmd} and .{ext}");
             }
+            for ext in ["png", "jpg", "jpeg", "bmp", "webp", "gif", "tif"] {
+                let read = anicraft_engine::cmds_drop::kind_of(Path::new(&format!("pic.{ext}"))) == anicraft_engine::cmds_drop::DropKind::Image;
+                assert_eq!(extensions.contains(&ext), read, "{cmd} and .{ext}");
+            }
+            // A PSD imports onto the stage through its own layered path, not into the library.
+            assert_eq!(extensions.contains(&"psd"), cmd == "file.import", "{cmd} and .psd");
         }
     }
 
